@@ -158,7 +158,7 @@ return view.extend({
 					base.notifyResult(out);
 				});
 			}
-		}, _('Add and generate config'));
+		}, _('Add device'));
 
 		var topbar = E('div', { 'class': 'awg-topbar awg-glass' }, [
 			E('div', { 'class': 'awg-logo' }, base.icon('logo')),
@@ -201,7 +201,7 @@ return view.extend({
 			]),
 			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
 				E('div', { 'class': 'awg-install-head' }, [
-					E('h3', {}, [ base.icon('server'), ' ', _('Devices') ])
+					E('h3', {}, [ base.icon('server'), ' ', _('Device list') ])
 				]),
 				E('div', { 'class': 'awg-card-block awg-table-wrap' }, [
 					table,

@@ -415,7 +415,7 @@ return view.extend({
 					E('main', { 'class': 'awg-main' }, [
 			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
 				E('div', { 'class': 'awg-install-head' }, [
-					E('h3', {}, [ base.icon('link'), ' ', _('Tunnels') ])
+					E('h3', {}, [ base.icon('link'), ' ', _('Tunnel list') ])
 				]),
 				E('div', { 'class': 'awg-card-block' }, [
 					E('p', { 'class': 'awg-card-desc' },
@@ -435,7 +435,7 @@ return view.extend({
 			]),
 			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
 				E('div', { 'class': 'awg-install-head' }, [
-					E('h3', {}, [ base.icon('package'), ' ', _('Stored configs') ])
+					E('h3', {}, [ base.icon('package'), ' ', _('Config list') ])
 				]),
 				E('div', { 'class': 'awg-card-block' }, [
 					E('p', { 'class': 'awg-card-desc' },

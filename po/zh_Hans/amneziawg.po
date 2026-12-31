@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.3.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -183,9 +183,6 @@ msgstr "请先填写设备名称。"
 
 msgid "Device added: %s"
 msgstr "已添加设备：%s"
-
-msgid "Add and generate config"
-msgstr "添加并生成配置"
 
 msgid "Add device"
 msgstr "添加设备"
@@ -969,3 +966,12 @@ msgstr "点击「随机生成」创建随机密钥，也可以手动输入。"
 
 msgid "Unable to generate key."
 msgstr "无法生成密钥。"
+
+msgid "Device list"
+msgstr "设备列表"
+
+msgid "Tunnel list"
+msgstr "隧道列表"
+
+msgid "Config list"
+msgstr "配置列表"
