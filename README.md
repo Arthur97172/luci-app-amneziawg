@@ -6,9 +6,9 @@
 
 插件入口位于 **服务 → AmneziaWG**（`admin/services/amneziawg`），包含「基本信息」「节点设置」「隧道配置」「安装部署」「运行日志」五个页面。
 
-> 本插件不包含 AmneziaWG 工具与用户态 / 内核实现。服务端模式需要 `amneziawg-tools`、`amneziawg-go` 以及 `qrencode`；客户端隧道模式需要 `luci-proto-amneziawg` 与 `amneziawg-tools`。请通过 opkg / apk 安装对应依赖。
+> 插件安装包只依赖 OpenWrt 官方 LuCI 基础组件（`luci-base`、`luci-lib-uqr`），不再依赖 `amneziawg-tools`、`luci-proto-amneziawg` 或 `kmod-amneziawg`，因此可以直接通过 opkg / apk 安装。
 >
-> 适用于 OpenWrt 的 `amneziawg-tools` 静态 musl 构建由 [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 自动发布，可直接在「安装部署 → 工具版本 / 核心版本」在线更新。
+> 运行所需的 `awg`、`amneziawg_watchdog`、netifd 协议脚本 `amneziawg.sh` 以及用户态核心 `amneziawg-go` 由插件内置的更新脚本从 [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 与 [Arthur97172/amneziawg-go-build](https://github.com/Arthur97172/amneziawg-go-build) 的 Release 按设备架构安装和更新。首次安装插件后，进入「安装部署」分别点击「更新工具」「更新核心」即可完成部署，无需安装内核模块。
 
 ## 安装
 
@@ -36,6 +36,7 @@
    ```
 
 3. 刷新 LuCI，入口出现在「服务 → AmneziaWG」。
+4. 首次使用请打开「安装部署」，分别点击「更新工具」和「更新核心」，从本项目的 GitHub Release 安装与设备架构匹配的 `awg`、`amneziawg_watchdog`、`amneziawg.sh` 和 `amneziawg-go`；也可以在该页面手动上传本地核心。
 
 > 未安装语言包时界面显示英文。界面语言跟随 LuCI 的当前语言：LuCI 为简体中文时显示中文，为英文时显示英文。安装包架构为 `all`，ARM / x86 / MIPS 等平台通用。
 
@@ -107,7 +108,7 @@ apk del luci-app-amneziawg        # OpenWrt 25.12+
 
 ### 服务端（设备）
 
-1. 确认已安装 `amneziawg-tools`、`amneziawg-go` 与 `qrencode`，并在「基本信息」中启动服务。
+1. 首次使用先在「安装部署」中点击「更新工具」「更新核心」，安装 `amneziawg-tools` 与 `amneziawg-go` 后，在「基本信息」中启动服务。
 2. 打开「节点设置」，填写设备名称并选择「全局」或「分流」，点击「添加并生成配置」。
 3. 在设备行点击「配置 / 二维码」，让手机安装 AmneziaVPN 后扫描二维码导入；也可以复制配置文本手动导入。
 4. 需要限制某些设备时使用「停用」，不再使用时使用「删除」。
@@ -137,7 +138,7 @@ apk del luci-app-amneziawg        # OpenWrt 25.12+
 
 - 本插件授予的管理员可以修改服务端配置、生成设备密钥并重写网络接口，权限等同于 root。请只在受信任的局域网内使用 LuCI，不要把管理页面暴露到公网。
 - 所有操作都要求 LuCI 会话与 CSRF token；ACL 只开放本插件需要的命令路径、`/etc/amneziawg/configs/` 文件访问以及核心更新临时目录的写入权限。
-- 核心更新只接受 amneziawg-tools 官方仓库的 Release 资产并校验 `SHA256SUMS`；上传的核心会校验 ELF 架构、版本以及可执行性，安装失败时自动恢复旧版 `awg`。
+- 核心更新只接受 amneziawg-tools-build 仓库的 Release 资产并校验 `SHA256SUMS`；上传的核心会校验 ELF 架构、版本以及可执行性，安装失败时自动恢复旧版 `awg`。
 - 配置文件写入权限为 `600`，目录权限为 `700`；页面输出全部经过转义。
 - 服务端私钥保存在 `/etc/amneziawg/srv.key`（权限 `600`），不会通过页面直接显示。
 
@@ -148,7 +149,7 @@ apk del luci-app-amneziawg        # OpenWrt 25.12+
 - 核心更新由 `root/usr/share/amneziawg/tools-update.sh`（Shell，`flock` 互斥、状态与日志文件）与 `root/usr/share/rpcd/ucode/luci.amneziawg_tools`（rpcd/ucode RPC，处理上传会话与状态查询）配合完成，前端通过 `cgi-upload` 上传本地核心文件。
 - 客户端隧道通过 LuCI 的 `uci`、`network.interface` 与 `/usr/bin/awg show all` 读取状态并写入接口配置。
 - 服务端防火墙规则通过 `root/usr/share/nftables.d/` 下的 `awg.nft` 片段提供；纯配置保存在 `/etc/amneziawg/configs/`。
-- 只依赖 BusyBox 工具（`awk`、`sed`、`base64` 等）以及 `awg`、`qrencode`，不需要 Python。
+- 只依赖 BusyBox 工具（`awk`、`sed`、`base64` 等）、前端二维码库 `luci-lib-uqr` 以及插件安装的 `awg`，不需要 Python；旧版 `awg-manage qr` 命令行子命令仍可选使用 `qrencode`。
 
 ## 文件结构
 
@@ -190,10 +191,11 @@ luci-app-amneziawg/
 
 ## 依赖
 
-- 运行时：`luci-base`、`luci-proto-amneziawg`、`amneziawg-tools`、`qrencode`。
-- 服务端模式还需要用户态或内核实现（例如 `amneziawg-go`）。
+- 运行时：`luci-base`、`luci-lib-uqr`。
+- 运行核心由插件从 GitHub Release 安装：`amneziawg-tools-build` 提供 `/usr/bin/awg`、`/usr/bin/amneziawg_watchdog` 与 `/lib/netifd/proto/amneziawg.sh`；`amneziawg-go-build` 提供用户态核心 `/usr/bin/amneziawg-go`。不需要 `kmod-amneziawg`、`amneziawg-tools` 或 `luci-proto-amneziawg` 系统包。
 - 在线更新（工具、核心、LuCI 插件）需要 `flock`、`tar`、`sha256sum`、`jsonfilter`，以及 `uclient-fetch` 或 `curl` 之一。
 - 系统自带：BusyBox 的 `awk`、`sed`、`ip`、`base64` 等基础命令。
+- 可选：`qrencode` 仅在直接调用旧版 `awg-manage qr` 命令时需要；LuCI 页面二维码由 `luci-lib-uqr` 生成。
 - 可选：`luci-theme-bootstrap`、`luci-theme-material`、`luci-theme-argon` 等主题。
 
 ## 编译

@@ -6,9 +6,9 @@ A LuCI plugin for OpenWrt that merges AmneziaWG server device management with cl
 
 The entry lives under **Services → AmneziaWG** (`admin/services/amneziawg`) with five pages: **Basic info**, **Node settings**, **Tunnel config**, **Install & Deploy** and **Runtime log**.
 
-> The plugin does not bundle AmneziaWG tools or the userspace / kernel implementation. Server mode needs `amneziawg-tools`, `amneziawg-go` and `qrencode`; client tunnel mode needs `luci-proto-amneziawg` and `amneziawg-tools`. Install the required packages with opkg / apk.
+> The plugin package only depends on standard OpenWrt LuCI components (`luci-base` and `luci-lib-uqr`). It no longer requires `amneziawg-tools`, `luci-proto-amneziawg` or `kmod-amneziawg`, so it can be installed directly with opkg / apk.
 >
-> Static musl builds of `amneziawg-tools` for OpenWrt are published automatically by [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) and can be updated online from **Install & Deploy → Tools version / Core version**.
+> The runtime components — `awg`, `amneziawg_watchdog`, the netifd protocol helper `amneziawg.sh` and the userspace core `amneziawg-go` — are installed and updated by the plugin from the releases of [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) and [Arthur97172/amneziawg-go-build](https://github.com/Arthur97172/amneziawg-go-build), using the build matching the device architecture. After installing the plugin, open **Install & Deploy** and click **Update tools** and **Update core**; no kernel module is needed.
 
 ## Installation
 
@@ -36,6 +36,7 @@ The entry lives under **Services → AmneziaWG** (`admin/services/amneziawg`) wi
    ```
 
 3. Reload LuCI; the entry appears under **Services → AmneziaWG**.
+4. On first use, open **Install & Deploy** and click **Update tools** and **Update core** to install the architecture-matched `awg`, `amneziawg_watchdog`, `amneziawg.sh` and `amneziawg-go` from this project's GitHub releases. Local core files can also be uploaded on the same page.
 
 > Without the language pack the interface is in English. The language follows LuCI: English when LuCI is in English, Simplified Chinese when LuCI is in Simplified Chinese. The package is architecture `all`, so the same build works on ARM, x86 and MIPS.
 
@@ -107,7 +108,7 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 
 ### Server side (Node settings)
 
-1. Make sure `amneziawg-tools`, `amneziawg-go` and `qrencode` are installed, then start the service from **Basic info**.
+1. On first use, open **Install & Deploy** and click **Update tools** and **Update core** to install `amneziawg-tools` and `amneziawg-go`, then start the service from **Basic info**.
 2. Open **Node settings**, enter a device name, pick **Full** or **Split** and click **Add and generate config**.
 3. Click **Config / QR** on the device row and scan the QR code with AmneziaVPN on the phone, or copy the config text manually.
 4. Use **Disable** to pause a device and **Delete** when it is no longer needed.
@@ -137,7 +138,7 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 
 - Administrators granted this plugin can change server settings, generate device keys and rewrite network interfaces, which is equivalent to root. Use LuCI only on a trusted LAN and never expose it to the public Internet.
 - Every operation requires a LuCI session and CSRF token; the ACL only opens the command paths, `/etc/amneziawg/configs/` file access and the temporary upload directory this plugin needs.
-- Core updates only accept release assets from the official amneziawg-tools repository and verify `SHA256SUMS`; uploaded cores are checked for ELF architecture, version and executability, and the previous `awg` is restored if installation fails.
+- Core updates only accept release assets from the amneziawg-tools-build repository and verify `SHA256SUMS`; uploaded cores are checked for ELF architecture, version and executability, and the previous `awg` is restored if installation fails.
 - Config files are written with mode `600` and the directory with mode `700`; all page output is escaped.
 - The server private key is stored in `/etc/amneziawg/srv.key` (mode `600`) and is never shown on the page directly.
 
@@ -148,7 +149,7 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 - Core updates are implemented by `root/usr/share/amneziawg/tools-update.sh` (Shell, `flock` locking with state and log files) and `root/usr/share/rpcd/ucode/luci.amneziawg_tools` (rpcd/ucode RPC for upload sessions and status queries); the frontend uploads local core files through `cgi-upload`.
 - Client tunnels use LuCI's `uci`, `network.interface` and `/usr/bin/awg show all` to read status and write interface settings.
 - Server firewall rules are provided as `awg.nft` snippets under `root/usr/share/nftables.d/`; plain configs live in `/etc/amneziawg/configs/`.
-- Only BusyBox tools (`awk`, `sed`, `base64`, etc.) plus `awg` and `qrencode` are required; no Python.
+- Only BusyBox tools (`awk`, `sed`, `base64`, etc.), the frontend QR library `luci-lib-uqr` and the plugin-installed `awg` are required; no Python. The legacy `awg-manage qr` CLI subcommand can optionally use `qrencode`.
 
 ## File structure
 
@@ -190,10 +191,11 @@ luci-app-amneziawg/
 
 ## Dependencies
 
-- Runtime: `luci-base`, `luci-proto-amneziawg`, `amneziawg-tools`, `qrencode`.
-- Server mode additionally needs a userspace or kernel implementation (for example `amneziawg-go`).
+- Runtime: `luci-base`, `luci-lib-uqr`.
+- Core components are installed by the plugin from GitHub releases: `amneziawg-tools-build` provides `/usr/bin/awg`, `/usr/bin/amneziawg_watchdog` and `/lib/netifd/proto/amneziawg.sh`; `amneziawg-go-build` provides the userspace core `/usr/bin/amneziawg-go`. System packages `kmod-amneziawg`, `amneziawg-tools` and `luci-proto-amneziawg` are not required.
 - Online updates (tools, core, LuCI plugin) need `flock`, `tar`, `sha256sum`, `jsonfilter` and either `uclient-fetch` or `curl`.
 - System tools: BusyBox `awk`, `sed`, `ip`, `base64`, etc.
+- Optional: `qrencode` is only needed when calling the legacy `awg-manage qr` command directly; LuCI QR codes are rendered by `luci-lib-uqr`.
 - Optional: themes such as `luci-theme-bootstrap`, `luci-theme-material`, `luci-theme-argon`.
 
 ## Build
