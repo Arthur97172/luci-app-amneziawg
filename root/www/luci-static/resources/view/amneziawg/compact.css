@@ -1014,8 +1014,7 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs {
 	max-width: 1060px;
 	margin-left: auto;
 	margin-right: auto;
-	justify-content: center;
-	justify-content: safe center;
+	justify-content: flex-start;
 	overflow-x: auto;
 	overflow-y: hidden;
 	scrollbar-width: none;
@@ -1221,14 +1220,17 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 }
 
 .awg-run-state {
-	font-size: 1.05rem;
-	text-align: left;
+	margin: 0;
+	font-size: 13.5px;
+	font-weight: 700;
+	line-height: 1.45;
+	text-align: right;
 	white-space: nowrap;
 	color: var(--awg-muted);
 }
 
 .awg-stat-s {
-	font-size: 0.82rem;
+	font-size: 12px;
 	line-height: 1.45;
 	color: var(--awg-muted);
 	overflow-wrap: anywhere;
@@ -1237,7 +1239,9 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 .awg-service-controls-tail {
 	display: flex;
 	align-items: center;
-	gap: 28px;
+	justify-content: space-between;
+	gap: 14px;
+	width: 100%;
 	margin: 18px 0 10px;
 }
 

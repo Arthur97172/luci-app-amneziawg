@@ -74,12 +74,15 @@ return view.extend({
 			'title': _('Restart service'), 'aria-label': _('Restart service')
 		}, base.icon('refresh'));
 
+		var runSub = E('div', { 'class': 'awg-stat-s awg-run-sub' }, '');
+
 		var serviceCard = E('section', { 'class': 'awg-card awg-glass awg-service-card' }, [
 			E('div', { 'class': 'awg-service-head' }, [
-				E('h3', {}, [ base.icon('power'), ' ', _('Service control') ])
+				E('h3', {}, [ base.icon('power'), ' ', _('Service control') ]),
+				runState
 			]),
 			E('div', { 'class': 'awg-service-controls-tail' }, [ powerBtn, restartBtn ]),
-			runState,
+			runSub,
 			runTransition
 		]);
 
@@ -308,6 +311,7 @@ return view.extend({
 			var up = st.state === 'up';
 			runState.textContent = '● ' + (up ? _('Running') : _('Not running'));
 			runState.style.color = up ? 'var(--awg-ok)' : 'var(--awg-muted)';
+			runSub.textContent = up ? _('Service running') : '';
 			paintPowerButton(up, false);
 			powerBtn.disabled = !up && !ready;
 			restartBtn.disabled = !ready;

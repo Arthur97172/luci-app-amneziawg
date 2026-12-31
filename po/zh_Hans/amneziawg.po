@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.4.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.4.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -675,6 +675,9 @@ msgstr "正在重启服务"
 
 msgid "Service details"
 msgstr "服务详情"
+
+msgid "Service running"
+msgstr "服务运行中"
 
 msgid "Server details"
 msgstr "服务端详情"
