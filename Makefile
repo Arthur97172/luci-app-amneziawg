@@ -8,7 +8,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-amneziawg
-PKG_VERSION:=1.3.2
+PKG_VERSION:=1.3.3
 PKG_RELEASE:=1
 
 PKG_LICENSE:=GPL-3.0-only
@@ -129,12 +129,29 @@ define Package/luci-app-amneziawg/postrm
 # "postrm upgrade|abort-upgrade|abort-install|disappear ..." while upgrading
 # or rolling a failed install back. apk registers it as post-deinstall, which
 # only runs on real removal and passes the package version as the argument.
-# Only the opkg upgrade/rollback cases must keep the configuration.
+# The cleanup below deletes the configuration and logs every browser out, so
+# running it during a self-update wipes the user's settings and freezes the
+# progress poll: the destroyed session leaves subsequent RPCs unauthorized.
+[ "$${PKG_UPGRADE}" = "1" ] && exit 0
 case "$$1" in
 	upgrade|abort-upgrade|abort-install|disappear)
 		exit 0
 		;;
 esac
+
+# Same-version reinstall (the "Install update" path when the release is already
+# installed) is a remove+install to opkg: it runs postrm as "remove" with no
+# PKG_UPGRADE. The self-update worker holds its own lock across the package
+# manager call, so an active lock means this is an update, not an uninstall.
+if command -v flock >/dev/null 2>&1 && [ -e /tmp/amneziawg-luci-update.lock ]; then
+	if ! ( exec 9>/tmp/amneziawg-luci-update.lock && flock -n 9 ) 2>/dev/null; then
+		exit 0
+	fi
+fi
+if [ -d /tmp/amneziawg-luci-update.lock.d ]; then
+	_awg_pid=$$(cat /tmp/amneziawg-luci-update.lock.d/pid 2>/dev/null)
+	[ -n "$$_awg_pid" ] && kill -0 "$$_awg_pid" 2>/dev/null && exit 0
+fi
 
 # The UCI server configuration is a conffile so upgrades keep it; a real
 # removal deletes it. Stored plain configs in /etc/amneziawg/configs and the
