@@ -1001,7 +1001,7 @@
 
 .awg-wrap {
 	width: 100%;
-	max-width: 1240px;
+	max-width: 1060px;
 	margin: 0 auto;
 }
 
@@ -1010,8 +1010,8 @@
    stylesheet link before the page script runs, avoiding a left/centre flash. */
 body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs {
 	box-sizing: border-box;
-	width: 100%;
-	max-width: 1000px;
+	width: calc(100% - 32px);
+	max-width: 1060px;
 	margin-left: auto;
 	margin-right: auto;
 	justify-content: center;
@@ -2134,6 +2134,10 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 	.awg-shell {
 		padding: 10px;
 		border-radius: 18px;
+	}
+
+	body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs {
+		width: calc(100% - 20px);
 	}
 
 	.awg-main {
