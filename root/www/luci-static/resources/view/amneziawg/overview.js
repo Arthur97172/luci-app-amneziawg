@@ -9,36 +9,16 @@
 
 /*
  * Basic info: AmneziaWG service status and control, version information,
- * process resources and traffic, plus server details.
+ * resource charts, service details and traffic.
  */
 
 var TRAFFIC_POINTS = 31;
-
-function statusRow(label, value) {
-	return E('div', { 'class': 'awg-status-row' }, [
-		E('span', { 'class': 'awg-status-label' }, label),
-		E('div', { 'class': 'awg-status-value' }, [ value ])
-	]);
-}
-
-function ringBox(id, color) {
-	var box = E('div', { 'class': 'awg-ring-box', 'id': id + 'RingBox' });
-	box.innerHTML =
-		'<svg width="132" height="132" viewBox="0 0 120 120" class="awg-ring" aria-hidden="true">' +
-			'<circle cx="60" cy="60" r="52" class="awg-ring-bg"/>' +
-			'<circle id="' + id + 'Ring" cx="60" cy="60" r="52" class="awg-ring-fg" stroke="' + color + '"/>' +
-			'<text x="60" y="58" id="' + id + 'Pct">—</text>' +
-			'<text x="60" y="78" class="awg-ring-sub" id="' + id + 'Abs">—</text>' +
-		'</svg>';
-	return box;
-}
 
 return view.extend({
 	load: function() {
 		uci.unload([ 'network', 'firewall' ]);
 		return Promise.all([
 			base.manage([ 'status' ]),
-			base.loadConfigs(),
 			L.resolveDefault(uci.load('network'), null),
 			base.readStatus()
 		]);
@@ -136,19 +116,54 @@ return view.extend({
 			])
 		]);
 
-		/* ---------------- CPU / memory cards ---------------- */
+		/* ---------------- resource usage card ---------------- */
 
-		var cpuRingBox = ringBox('awgCpu', '#4cc2ff');
-		var memRingBox = ringBox('awgMem', '#7b61ff');
+		var RES_LOG_POINTS = 31;
 
-		var cpuCard = E('section', { 'class': 'awg-card awg-glass awg-res-card' }, [
-			E('h3', {}, [ base.icon('cpu'), ' ', _('AmneziaWG CPU') ]),
-			cpuRingBox
-		]);
+		function resourcePanel(title, iconName, tone) {
+			var valueEl = E('b', { 'class': 'awg-res-value' }, '—');
+			var subEl = E('span', { 'class': 'awg-res-sub' }, '—');
+			var plot = E('div', { 'class': 'awg-res-chart' });
+			plot.innerHTML =
+				'<svg class="awg-res-svg" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">' +
+					'<g class="awg-res-grid">' +
+						'<line x1="0" y1="6" x2="240" y2="6"/>' +
+						'<line x1="0" y1="30" x2="240" y2="30"/>' +
+						'<line x1="0" y1="54" x2="240" y2="54"/>' +
+					'</g>' +
+					'<path class="awg-res-area awg-res-' + tone + '-area"/>' +
+					'<path class="awg-res-line awg-res-' + tone + '-line"/>' +
+					'<circle class="awg-res-dot awg-res-' + tone + '-dot" r="3"/>' +
+				'</svg>';
+			var panel = E('div', { 'class': 'awg-res-panel' }, [
+				E('div', { 'class': 'awg-res-head' }, [
+					E('span', { 'class': 'awg-res-name' }, [ base.icon(iconName), ' ', title ]),
+					valueEl
+				]),
+				plot,
+				subEl
+			]);
+			var samples = [];
+			for (var i = 0; i < RES_LOG_POINTS; i++)
+				samples.push(0);
+			return {
+				panel: panel,
+				valueEl: valueEl,
+				subEl: subEl,
+				plot: plot,
+				area: plot.querySelector('.awg-res-area'),
+				line: plot.querySelector('.awg-res-line'),
+				dot: plot.querySelector('.awg-res-dot'),
+				samples: samples
+			};
+		}
 
-		var memCard = E('section', { 'class': 'awg-card awg-glass awg-res-card' }, [
-			E('h3', {}, [ base.icon('memory'), ' ', _('AmneziaWG memory') ]),
-			memRingBox
+		var cpuRes = resourcePanel(_('AmneziaWG CPU'), 'cpu', 'cpu');
+		var memRes = resourcePanel(_('AmneziaWG memory'), 'memory', 'mem');
+
+		var resourceCard = E('section', { 'class': 'awg-card awg-glass awg-res-card' }, [
+			E('h3', {}, [ base.icon('activity'), ' ', _('Resource usage') ]),
+			E('div', { 'class': 'awg-res-list' }, [ cpuRes.panel, memRes.panel ])
 		]);
 
 		/* ---------------- traffic card ---------------- */
@@ -236,48 +251,29 @@ return view.extend({
 		var hoverUp = plot.querySelector('#awgTrafficHoverUp');
 		var hoverTip = plot.querySelector('#awgTrafficTip');
 
-		/* ---------------- server details card ---------------- */
+		/* ---------------- service details card ---------------- */
 
-		var addrValue = E('code', { 'class': 'awg-code' }, '—');
+		var addrValue = E('code', { 'class': 'awg-code awg-break' }, '—');
 		var portValue = E('span', {}, '—');
 		var mtuValue = E('span', {}, '—');
-		var pubValue = E('code', { 'class': 'awg-code awg-break' }, '—');
-		var obfsValue = E('code', { 'class': 'awg-code awg-break' }, '—');
-		var devicesValue = E('span', {}, '—');
 		var tunnelsValue = E('span', {}, '—');
-		var configsValue = E('span', {}, '—');
 
-		var detailsEl = E('details', { 'class': 'awg-status-details', 'open': 'open' }, [
-			E('summary', { 'class': 'awg-status-summary' }, [
-				E('span', { 'class': 'awg-status-caption' }, _('Server details')),
-				E('span', { 'class': 'awg-status-chevron', 'aria-hidden': 'true' }, '')
-			]),
-			E('div', { 'class': 'awg-status-rows' }, [
-				statusRow(_('Address'), addrValue),
-				statusRow(_('Listen port'), portValue),
-				statusRow(_('MTU'), mtuValue),
-				statusRow(_('Server public key'), pubValue),
-				statusRow(_('Obfuscation'), obfsValue),
-				statusRow(_('Devices'), devicesValue),
-				statusRow(_('Client tunnels'), tunnelsValue),
-				statusRow(_('Stored configs'), configsValue)
+		function detailItem(label, valueEl) {
+			return E('div', { 'class': 'awg-detail-item' }, [
+				E('span', { 'class': 'awg-detail-label' }, label),
+				E('div', { 'class': 'awg-detail-value' }, [ valueEl ])
+			]);
+		}
+
+		var detailsCard = E('section', { 'class': 'awg-card awg-glass awg-details-card' }, [
+			E('h3', {}, [ base.icon('server'), ' ', _('Service details') ]),
+			E('div', { 'class': 'awg-detail-grid' }, [
+				detailItem(_('Address'), addrValue),
+				detailItem(_('Listen port'), portValue),
+				detailItem(_('MTU'), mtuValue),
+				detailItem(_('Client tunnels'), tunnelsValue)
 			])
 		]);
-
-		var detailsCard = E('section', { 'class': 'awg-card awg-glass awg-details-card' }, [ detailsEl ]);
-
-		var narrow = window.matchMedia ? window.matchMedia('(max-width: 600px)') : null;
-		function syncCollapsed() {
-			if (!narrow)
-				return;
-			if (narrow.matches)
-				detailsEl.removeAttribute('open');
-			else
-				detailsEl.setAttribute('open', 'open');
-		}
-		syncCollapsed();
-		if (narrow && narrow.addEventListener)
-			narrow.addEventListener('change', syncCollapsed);
 
 		/* ---------------- state and painting ---------------- */
 
@@ -340,14 +336,6 @@ return view.extend({
 			addrValue.textContent = st.addr || '—';
 			portValue.textContent = (st.port || '—') + ' / UDP';
 			mtuValue.textContent = st.mtu || '—';
-			pubValue.textContent = st.pubkey || '—';
-			obfsValue.textContent = st.jc != null
-				? ('Jc=' + (st.jc || '-') + ' Jmin=' + (st.jmin || '-') + ' Jmax=' + (st.jmax || '-') +
-					' S1=' + (st.s1 || '-') + ' S2=' + (st.s2 || '-') +
-					' H1=' + (st.h1 || '-') + ' H2=' + (st.h2 || '-') +
-					' H3=' + (st.h3 || '-') + ' H4=' + (st.h4 || '-'))
-				: '—';
-			devicesValue.textContent = st.peers != null ? String(st.peers) : '—';
 		}
 
 		/* ---------------- resources ---------------- */
@@ -372,17 +360,39 @@ return view.extend({
 				: null;
 		}
 
-		function setRing(box, id, frac, pct, abs, title) {
-			var fg = box.querySelector('#' + id + 'Ring');
-			if (fg)
-				fg.style.strokeDashoffset = (326.7 * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1);
-			var pctEl = box.querySelector('#' + id + 'Pct');
-			if (pctEl)
-				pctEl.textContent = pct;
-			var absEl = box.querySelector('#' + id + 'Abs');
-			if (absEl)
-				absEl.textContent = abs;
-			box.title = title || '';
+		function resLinePath(samples, max) {
+			var d = '', n = samples.length;
+			for (var j = 0; j < n; j++) {
+				var x = n > 1 ? (j / (n - 1)) * 240 : 0;
+				var y = 54 - Math.max(0, Math.min(1, samples[j] / max)) * 48;
+				d += (j ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+			}
+			return d;
+		}
+
+		function resScaleMax(samples, floor) {
+			var peak = 0;
+			for (var i = 0; i < samples.length; i++)
+				peak = Math.max(peak, samples[i]);
+			var max = floor;
+			while (max < peak * 1.25 && max < 100)
+				max *= 2;
+			return Math.min(100, max);
+		}
+
+		function setResourceChart(res, value, pctText, subText, title, floor) {
+			res.samples.push(value);
+			res.samples.shift();
+			var max = resScaleMax(res.samples, floor);
+			var d = resLinePath(res.samples, max);
+			res.line.setAttribute('d', d);
+			res.area.setAttribute('d', d + 'L240 54L0 54Z');
+			var last = res.samples[res.samples.length - 1];
+			res.dot.setAttribute('cx', '240');
+			res.dot.setAttribute('cy', (54 - Math.max(0, Math.min(1, last / max)) * 48).toFixed(1));
+			res.valueEl.textContent = pctText;
+			res.subEl.textContent = subText;
+			res.plot.title = title || '';
 		}
 
 		function paintResources(st) {
@@ -406,20 +416,22 @@ return view.extend({
 				prevCpuSample = null;
 			}
 			var cpuVal = lastCpu.toFixed(2);
-			setRing(cpuRingBox, 'awgCpu', lastCpu / 100, sample ? lastCpu.toFixed(1) + '%' : '0%',
+			setResourceChart(cpuRes, lastCpu, sample ? lastCpu.toFixed(1) + '%' : '0%',
 				(sample ? cpuVal : '0.00') + ' / ' + _('%d cores').format(cores),
-				sample ? _('amneziawg-go process current CPU usage: %s of one core').format(cpuVal + '%') : _('Unavailable'));
+				sample ? _('amneziawg-go process current CPU usage: %s of one core').format(cpuVal + '%') : _('Unavailable'),
+				10);
 
 			var mt = parseInt(st.mem_total_kb, 10) || 0;
 			var rss = parseInt(st.runtime_mem_kb, 10) || 0;
 			var memTitle = _('Resident memory (RSS) used by the amneziawg-go process');
 			if (mt > 0 && rss > 0) {
-				setRing(memRingBox, 'awgMem', rss / mt, (Math.max(0, rss / mt) * 100).toFixed(1) + '%',
-					base.bytes(rss * 1024), memTitle);
+				var memPct = Math.max(0, rss / mt) * 100;
+				setResourceChart(memRes, memPct, memPct.toFixed(1) + '%',
+					base.bytes(rss * 1024) + ' / ' + base.bytes(mt * 1024), memTitle, 2);
 			} else if (rss > 0) {
-				setRing(memRingBox, 'awgMem', 0, '—', base.bytes(rss * 1024), memTitle);
+				setResourceChart(memRes, 0, '—', base.bytes(rss * 1024), memTitle, 2);
 			} else {
-				setRing(memRingBox, 'awgMem', 0, '0%', '0 B', memTitle);
+				setResourceChart(memRes, 0, '0%', '0 B', memTitle, 2);
 			}
 		}
 
@@ -584,11 +596,7 @@ return view.extend({
 		}
 
 		function refreshSlow() {
-			return Promise.all([
-				base.loadConfigs(),
-				L.resolveDefault(uci.load('network'), null)
-			]).then(function(r) {
-				configsValue.textContent = String((r[0] || []).length);
+			return L.resolveDefault(uci.load('network'), null).then(function() {
 				return base.readStatus();
 			}).then(function(status) {
 				paintTunnels(status || {});
@@ -680,9 +688,8 @@ return view.extend({
 
 		/* ---------------- initial state and polling ---------------- */
 
-		configsValue.textContent = String((data[1] || []).length);
 		paintStatus(base.kv(data[0] || ''));
-		paintTunnels(data[3] || {});
+		paintTunnels(data[2] || {});
 
 		poll.add(refreshStatus, 3);
 		poll.add(refreshSlow, 10);
@@ -693,9 +700,9 @@ return view.extend({
 					topbar,
 					E('main', { 'class': 'awg-main' }, [
 						coreBanner,
-						E('div', { 'class': 'awg-grid awg-g4' }, [ serviceCard, verCard, cpuCard, memCard ]),
-						trafficCard,
-						detailsCard
+						E('div', { 'class': 'awg-grid awg-g4' }, [ serviceCard, verCard, resourceCard ]),
+						detailsCard,
+						trafficCard
 					]),
 					base.versionFooter()
 				])

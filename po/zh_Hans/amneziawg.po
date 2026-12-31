@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.3.4\n"
+"Project-Id-Version: luci-app-amneziawg 1.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -269,7 +269,7 @@ msgid "Listen port"
 msgstr "监听端口"
 
 msgid "MTU"
-msgstr "MTU"
+msgstr "最大传输单元"
 
 msgid "Server public key"
 msgstr "服务端公钥"
@@ -661,6 +661,9 @@ msgstr "软件包安装失败"
 msgid "Project URL"
 msgstr "项目地址"
 
+msgid "Resource usage"
+msgstr "资源使用"
+
 msgid "Resident memory (RSS)"
 msgstr "常驻内存（RSS）"
 
@@ -669,6 +672,9 @@ msgstr "amneziawg-go 进程占用的常驻内存（RSS）"
 
 msgid "Restarting service"
 msgstr "正在重启服务"
+
+msgid "Service details"
+msgstr "服务详情"
 
 msgid "Server details"
 msgstr "服务端详情"

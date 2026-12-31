@@ -1412,68 +1412,131 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 	color: var(--awg-danger);
 }
 
-/* CPU and memory ring cards */
+/* merged resource usage card (CPU and memory charts) */
+
+.awg-grid.awg-g4 > .awg-card.awg-res-card {
+	grid-column: span 2;
+}
 
 .awg-res-card {
 	display: flex;
 	flex-direction: column;
+}
+
+.awg-res-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	flex: 1;
+}
+
+.awg-res-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--awg-border);
+	border-radius: 14px;
+	background: var(--awg-ts-field);
+}
+
+.awg-res-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	min-width: 0;
+}
+
+.awg-res-name {
+	display: inline-flex;
 	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	font-size: 0.76rem;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--awg-muted);
 }
 
-.awg-res-card > h3 {
-	align-self: flex-start;
-	width: 100%;
+.awg-res-name .awg-ic {
+	width: 14px;
+	height: 14px;
 }
 
-.awg-ring-box {
-	position: relative;
-	width: 132px;
-	height: 132px;
-	margin: auto;
+.awg-res-value {
 	flex: none;
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--awg-strong);
+	font-variant-numeric: tabular-nums;
 }
 
-.awg-ring {
+.awg-res-chart {
+	width: 100%;
+	height: 58px;
+}
+
+.awg-res-svg {
 	display: block;
 	width: 100%;
 	height: 100%;
 	overflow: visible;
 }
 
-.awg-ring-bg,
-.awg-ring-fg {
+.awg-res-grid line {
+	stroke: var(--awg-ts-line);
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+}
+
+.awg-res-area {
+	stroke: none;
+}
+
+.awg-res-cpu-area {
+	fill: rgba(76, 194, 255, 0.18);
+}
+
+.awg-res-cpu-line {
 	fill: none;
-	stroke-width: 9;
+	stroke: #4cc2ff;
+	stroke-width: 2;
 	stroke-linecap: round;
-	transform: rotate(-90deg);
-	transform-origin: 60px 60px;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
 }
 
-.awg-ring-bg {
-	stroke: var(--awg-border);
-	opacity: 0.65;
+.awg-res-cpu-dot {
+	fill: #4cc2ff;
 }
 
-.awg-ring-fg {
-	stroke-dasharray: 326.7;
-	stroke-dashoffset: 326.7;
-	transition: stroke-dashoffset 0.6s ease;
+.awg-res-mem-area {
+	fill: rgba(123, 97, 255, 0.18);
 }
 
-.awg-ring text {
-	fill: var(--awg-strong);
-	font-family: inherit;
-	font-size: 21px;
-	font-weight: 700;
-	text-anchor: middle;
-	dominant-baseline: middle;
+.awg-res-mem-line {
+	fill: none;
+	stroke: #7b61ff;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+
+.awg-res-mem-dot {
+	fill: #7b61ff;
+}
+
+.awg-res-sub {
+	font-size: 0.7rem;
+	line-height: 1.35;
+	color: var(--awg-faint);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font-variant-numeric: tabular-nums;
-}
-
-.awg-ring text.awg-ring-sub {
-	fill: var(--awg-muted);
-	font-size: 9.5px;
-	font-weight: 500;
 }
 
 /* traffic card */
@@ -1726,18 +1789,42 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 	transform: translateX(-100%);
 }
 
-/* server details card */
+/* service details card */
 
-.awg-details-card {
-	padding: 0.35rem 0.35rem 0.4rem;
+.awg-details-card .awg-detail-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
 }
 
-.awg-details-card .awg-status-details > .awg-status-rows {
-	padding: 0.35em 1.1em 1em;
+.awg-detail-item {
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--awg-border);
+	border-radius: 14px;
+	background: var(--awg-ts-field);
 }
 
-.awg-details-card .awg-status-summary {
-	cursor: default;
+.awg-detail-label {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 0.72rem;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--awg-muted);
+}
+
+.awg-detail-value {
+	font-size: 0.9rem;
+	font-weight: 600;
+	line-height: 1.45;
+	color: var(--awg-strong);
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+
+.awg-detail-value .awg-code {
+	font-size: 0.86em;
 }
 
 /* quick links card removed in 1.2.0 */
@@ -2116,7 +2203,8 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 		animation: none;
 	}
 
-	.awg-ring-fg,
+	.awg-res-line,
+	.awg-res-area,
 	.awg-power-btn,
 	.awg-iconbtn,
 	.awg-ver-card {
@@ -2126,6 +2214,10 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 
 @media (max-width: 980px) {
 	.awg-grid.awg-g4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.awg-details-card .awg-detail-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
@@ -2182,6 +2274,14 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	.awg-grid.awg-g4 > .awg-card.awg-res-card {
+		grid-column: auto;
+	}
+
+	.awg-res-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.awg-traffic-metrics {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -2228,12 +2328,13 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 	}
 }
 
-@media (max-width: 400px) {
-	.awg-ring-box {
-		width: 116px;
-		height: 116px;
+@media (max-width: 480px) {
+	.awg-details-card .awg-detail-grid {
+		grid-template-columns: minmax(0, 1fr);
 	}
+}
 
+@media (max-width: 400px) {
 	.awg-topbar-badge {
 		font-size: 0.75rem;
 		padding: 0.24em 0.6em;
