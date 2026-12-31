@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.0.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-30 00:00+0000\n"
 "MIME-Version: 1.0\n"
@@ -516,4 +516,22 @@ msgid "Choose an awg binary or the amneziawg-tools .tar.gz package for this devi
 msgstr ""
 
 msgid "File SHA-256 (optional)"
+msgstr ""
+
+msgid "Tencent DNSPod (119.29.29.29, 119.28.28.28)"
+msgstr ""
+
+msgid "Alibaba DNS (223.5.5.5, 223.6.6.6)"
+msgstr ""
+
+msgid "Random key"
+msgstr ""
+
+msgid "Generate a random key"
+msgstr ""
+
+msgid "Click Random key to create a random key, or enter one manually."
+msgstr ""
+
+msgid "Unable to generate key."
 msgstr ""

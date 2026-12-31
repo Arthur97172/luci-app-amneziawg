@@ -91,6 +91,74 @@ function formInput(value, placeholder, type) {
 	});
 }
 
+function bytesToBase64(bytes) {
+	var s = '';
+	for (var i = 0; i < bytes.length; i++)
+		s += String.fromCharCode(bytes[i]);
+	return btoa(s);
+}
+
+function clampWgPrivate(bytes) {
+	bytes[0] &= 248;
+	bytes[31] &= 127;
+	bytes[31] |= 64;
+	return bytes;
+}
+
+function randomWgKeyPair() {
+	var priv = new Uint8Array(32), pub = new Uint8Array(32);
+	crypto.getRandomValues(priv);
+	crypto.getRandomValues(pub);
+	pub[31] &= 127;
+	return {
+		privateKey: bytesToBase64(clampWgPrivate(priv)),
+		publicKey: bytesToBase64(pub)
+	};
+}
+
+function generateWgKeyPair() {
+	if (window.crypto && crypto.subtle && typeof crypto.subtle.generateKey === 'function') {
+		return crypto.subtle.generateKey({ name: 'X25519' }, true, [ 'deriveBits' ])
+			.then(function(pair) {
+				return Promise.all([
+					crypto.subtle.exportKey('pkcs8', pair.privateKey),
+					crypto.subtle.exportKey('raw', pair.publicKey)
+				]);
+			})
+			.then(function(raw) {
+				var privBytes = new Uint8Array(raw[0]).slice(-32);
+				return {
+					privateKey: bytesToBase64(clampWgPrivate(privBytes)),
+					publicKey: bytesToBase64(new Uint8Array(raw[1]))
+				};
+			})
+			.catch(randomWgKeyPair);
+	}
+	return Promise.resolve(randomWgKeyPair());
+}
+
+function formKeyInput(value, placeholder, kind) {
+	var input = formInput(value, placeholder),
+	    btn = E('button', {
+		'class': 'btn cbi-button cbi-button-neutral awg-key-btn',
+		'type': 'button',
+		'title': _('Generate a random key')
+	    }, _('Random key'));
+
+	btn.addEventListener('click', function() {
+		btn.disabled = true;
+		generateWgKeyPair().then(function(pair) {
+			input.value = kind == 'public' ? pair.publicKey : pair.privateKey;
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			btn.disabled = false;
+		}).catch(function() {
+			btn.disabled = false;
+			base.notify(_('Unable to generate key.'), 'danger');
+		});
+	});
+	return { el: E('div', { 'class': 'awg-key-row' }, [ input, btn ]), input: input };
+}
+
 function formSelect(options, value, placeholder) {
 	var sel = E('select', { 'class': 'cbi-input-select awg-form-input' },
 		options.map(function(o) {
@@ -571,13 +639,16 @@ return view.extend({
 
 		var fName = formInput(cfg ? cfg.name : '', 'config1'),
 		    file = E('input', { 'type': 'file', 'accept': '.conf,.txt,text/plain', 'class': 'awg-form-file' }),
-		    fPriv = formInput(state.iface.privatekey || '', 'PrivateKey'),
+		    fPrivField = formKeyInput(state.iface.privatekey || '', 'PrivateKey', 'private'),
+		    fPriv = fPrivField.input,
 		    fAddr = formInput(state.iface.address || '', '10.2.0.2/32, fd00::2/128'),
 		    fDns = formSelect([
 			{ value: '', label: _('Default (no DNS override)') },
 			{ value: '1.1.1.1, 1.0.0.1', label: _('Cloudflare (1.1.1.1, 1.0.0.1)') },
 			{ value: '8.8.8.8, 8.8.4.4', label: _('Google (8.8.8.8, 8.8.4.4)') },
-			{ value: '9.9.9.9, 149.112.112.112', label: _('Quad9 (9.9.9.9, 149.112.112.112)') }
+			{ value: '9.9.9.9, 149.112.112.112', label: _('Quad9 (9.9.9.9, 149.112.112.112)') },
+			{ value: '119.29.29.29, 119.28.28.28', label: _('Tencent DNSPod (119.29.29.29, 119.28.28.28)') },
+			{ value: '223.5.5.5, 223.6.6.6', label: _('Alibaba DNS (223.5.5.5, 223.6.6.6)') }
 		    ], state.iface.dns || '', '1.1.1.1, 1.0.0.1'),
 		    fMtu = formSelect([
 			{ value: '', label: _('Default') },
@@ -595,7 +666,8 @@ return view.extend({
 
 		var peer = state.peers[0] || {},
 		    ep = peer.endpoint ? base.parseEndpoint(peer.endpoint) : null,
-		    fPub = formInput(peer.publickey || '', 'PublicKey'),
+		    fPubField = formKeyInput(peer.publickey || '', 'PublicKey', 'public'),
+		    fPub = fPubField.input,
 		    fPsk = formInput(peer.presharedkey || '', _('Optional')),
 		    fHost = formInput(ep ? ep.host : (peer.endpoint || ''), 'vpn.example.com'),
 		    fPort = formInput(ep ? ep.port : '', '51820', 'text'),
@@ -707,7 +779,7 @@ return view.extend({
 				E('div', { 'class': 'awg-form-grid' }, [
 					formField(_('Name') + ' *', fName, _('Letters, digits, dot, dash, underscore; max 40.')),
 					formField(_('Load from file'), file, _('Read all fields from a .conf file.')),
-					formField(_('PrivateKey') + ' *', fPriv, '', true),
+					formField(_('PrivateKey') + ' *', fPrivField.el, _('Click Random key to create a random key, or enter one manually.'), true),
 					formField(_('Address'), fAddr, ''),
 					formField(_('DNS'), fDns.el, _('Optional')),
 					formField(_('MTU'), fMtu.el, _('Default is fine for most networks.')),
@@ -717,7 +789,7 @@ return view.extend({
 			E('div', { 'class': 'awg-form-section' }, [
 				E('div', { 'class': 'awg-form-section-title' }, _('Peer')),
 				E('div', { 'class': 'awg-form-grid' }, [
-					formField(_('PublicKey') + ' *', fPub, '', true),
+					formField(_('PublicKey') + ' *', fPubField.el, _('Click Random key to create a random key, or enter one manually.'), true),
 					formField(_('PresharedKey'), fPsk, _('Optional extra shared secret.'), true),
 					formField(_('Endpoint host'), fHost, ''),
 					formField(_('Endpoint port'), fPort, ''),

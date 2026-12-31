@@ -1969,6 +1969,25 @@
 	box-sizing: border-box;
 }
 
+.awg-key-row {
+	display: flex;
+	align-items: stretch;
+	gap: 8px;
+	min-width: 0;
+}
+
+.awg-key-row .awg-form-input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.awg-key-row .awg-key-btn {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	width: auto;
+	margin: 0;
+}
+
 .awg-form-hint {
 	font-size: 0.72rem;
 	line-height: 1.35;

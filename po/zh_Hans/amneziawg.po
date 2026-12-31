@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.2.2\n"
+"Project-Id-Version: luci-app-amneziawg 1.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -951,3 +951,21 @@ msgstr "从 .conf 文件读取全部字段。"
 
 msgid "Which traffic is routed through the tunnel."
 msgstr "选择通过隧道转发的流量范围。"
+
+msgid "Tencent DNSPod (119.29.29.29, 119.28.28.28)"
+msgstr "腾讯 DNSPod（119.29.29.29, 119.28.28.28）"
+
+msgid "Alibaba DNS (223.5.5.5, 223.6.6.6)"
+msgstr "阿里 DNS（223.5.5.5, 223.6.6.6）"
+
+msgid "Random key"
+msgstr "随机生成"
+
+msgid "Generate a random key"
+msgstr "随机生成密钥"
+
+msgid "Click Random key to create a random key, or enter one manually."
+msgstr "点击「随机生成」创建随机密钥，也可以手动输入。"
+
+msgid "Unable to generate key."
+msgstr "无法生成密钥。"
