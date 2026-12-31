@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.2.1\n"
+"Project-Id-Version: luci-app-amneziawg 1.2.2\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -76,8 +76,8 @@ msgstr "编辑"
 msgid "Delete"
 msgstr "删除"
 
-msgid "No configs yet. Add one by pasting a plain AmneziaWG config."
-msgstr "还没有配置，可在下方粘贴 AmneziaWG 配置添加。"
+msgid "No configs yet. Click “Add config” to create one."
+msgstr "还没有配置，点击「添加配置」即可创建。"
 
 msgid "Stored configs"
 msgstr "已保存的配置"
@@ -840,3 +840,114 @@ msgstr "管理服务端设备及其客户端配置"
 
 msgid "Manage AmneziaWG tunnels and stored configs"
 msgstr "管理 AmneziaWG 隧道与已保存的配置"
+
+msgid "15 seconds"
+msgstr "15 秒"
+
+msgid "25 seconds"
+msgstr "25 秒"
+
+msgid "30 seconds"
+msgstr "30 秒"
+
+msgid "60 seconds"
+msgstr "60 秒"
+
+msgid "Advanced AmneziaWG parameters"
+msgstr "高级 AmneziaWG 参数"
+
+msgid "All IPv4 and IPv6 traffic (0.0.0.0/0, ::/0)"
+msgstr "全部 IPv4 和 IPv6 流量（0.0.0.0/0, ::/0）"
+
+msgid "All IPv4 traffic (0.0.0.0/0)"
+msgstr "全部 IPv4 流量（0.0.0.0/0）"
+
+msgid "AllowedIPs"
+msgstr "允许的 IP（AllowedIPs）"
+
+msgid "Auto (random)"
+msgstr "自动（随机）"
+
+msgid "Auto lets the OS pick a port."
+msgstr "自动由系统选择端口。"
+
+msgid "Cloudflare (1.1.1.1, 1.0.0.1)"
+msgstr "Cloudflare（1.1.1.1, 1.0.0.1）"
+
+msgid "Configuration loaded from file."
+msgstr "已从文件载入配置。"
+
+msgid "Custom…"
+msgstr "自定义…"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Default (no DNS override)"
+msgstr "默认（不覆盖 DNS）"
+
+msgid "Default is fine for most networks."
+msgstr "大多数网络使用默认值即可。"
+
+msgid "Endpoint host"
+msgstr "端点主机"
+
+msgid "Endpoint port"
+msgstr "端点端口"
+
+msgid "Google (8.8.8.8, 8.8.4.4)"
+msgstr "Google（8.8.8.8, 8.8.4.4）"
+
+msgid "Helps keep NAT mappings open."
+msgstr "有助于保持 NAT 映射不中断。"
+
+msgid "Interface"
+msgstr "接口"
+
+msgid "Leave empty to use defaults. Values loaded from a file are preserved automatically."
+msgstr "留空则使用默认值，从文件载入的参数会自动保留。"
+
+msgid "Letters, digits, dot, dash, underscore; max 40."
+msgstr "仅限字母、数字、点、横线和下划线，最多 40 个字符。"
+
+msgid "ListenPort"
+msgstr "监听端口"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Optional"
+msgstr "可选"
+
+msgid "Optional extra shared secret."
+msgstr "可选的额外预共享密钥。"
+
+msgid "Peer"
+msgstr "对端"
+
+msgid "PersistentKeepalive"
+msgstr "持久保活"
+
+msgid "PresharedKey"
+msgstr "预共享密钥（PresharedKey）"
+
+msgid "Private networks only"
+msgstr "仅私有网络"
+
+msgid "PrivateKey"
+msgstr "私钥（PrivateKey）"
+
+msgid "PublicKey"
+msgstr "公钥（PublicKey）"
+
+msgid "Quad9 (9.9.9.9, 149.112.112.112)"
+msgstr "Quad9（9.9.9.9, 149.112.112.112）"
+
+msgid "Read all fields from a .conf file."
+msgstr "从 .conf 文件读取全部字段。"
+
+msgid "Which traffic is routed through the tunnel."
+msgstr "选择通过隧道转发的流量范围。"

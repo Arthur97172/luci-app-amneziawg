@@ -71,7 +71,7 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-msgid "No configs yet. Add one by pasting a plain AmneziaWG config."
+msgid "No configs yet. Click “Add config” to create one."
 msgstr ""
 
 msgid "Stored configs"

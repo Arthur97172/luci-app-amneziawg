@@ -10,6 +10,150 @@
  * plain AmneziaWG .conf files that can be applied to them.
  */
 
+var CUSTOM_OPT = '__custom__';
+
+var CONF_LABELS = {
+	privatekey: 'PrivateKey',
+	address: 'Address',
+	dns: 'DNS',
+	listenport: 'ListenPort',
+	mtu: 'MTU',
+	jc: 'Jc', jmin: 'Jmin', jmax: 'Jmax',
+	s1: 'S1', s2: 'S2', s3: 'S3', s4: 'S4',
+	h1: 'H1', h2: 'H2', h3: 'H3', h4: 'H4',
+	i1: 'I1', i2: 'I2', i3: 'I3', i4: 'I4', i5: 'I5',
+	headerprotectionkey: 'HeaderProtectionKey',
+	contentpaddingaddition: 'ContentPaddingAddition',
+	rekeyaftertime: 'RekeyAfterTime',
+	rekeytimeout: 'RekeyTimeout',
+	rejectaftertime: 'RejectAfterTime',
+	keepalivetimeout: 'KeepaliveTimeout',
+	maxhandshakeattempts: 'MaxHandshakeAttempts',
+	randomtrailers: 'RandomTrailers',
+	disablecookies: 'DisableCookies',
+	publickey: 'PublicKey',
+	presharedkey: 'PresharedKey',
+	allowedips: 'AllowedIPs',
+	endpoint: 'Endpoint',
+	persistentkeepalive: 'PersistentKeepalive'
+};
+
+var IFACE_ORDER = [
+	'privatekey', 'address', 'dns', 'listenport', 'mtu',
+	'jc', 'jmin', 'jmax',
+	's1', 's2', 's3', 's4',
+	'h1', 'h2', 'h3', 'h4',
+	'i1', 'i2', 'i3', 'i4', 'i5',
+	'headerprotectionkey', 'contentpaddingaddition',
+	'rekeyaftertime', 'rekeytimeout', 'rejectaftertime',
+	'keepalivetimeout', 'maxhandshakeattempts',
+	'randomtrailers', 'disablecookies'
+];
+
+var PEER_ORDER = [ 'publickey', 'presharedkey', 'allowedips', 'endpoint', 'persistentkeepalive' ];
+
+var ADV_DEFS = [
+	[ 'jc', 'Jc', '4' ], [ 'jmin', 'Jmin', '40' ], [ 'jmax', 'Jmax', '70' ],
+	[ 's1', 'S1', '0' ], [ 's2', 'S2', '0' ], [ 's3', 'S3', '0' ], [ 's4', 'S4', '0' ],
+	[ 'h1', 'H1', '' ], [ 'h2', 'H2', '' ], [ 'h3', 'H3', '' ], [ 'h4', 'H4', '' ],
+	[ 'i1', 'I1', '' ], [ 'i2', 'I2', '' ], [ 'i3', 'I3', '' ], [ 'i4', 'I4', '' ], [ 'i5', 'I5', '' ],
+	[ 'headerprotectionkey', 'HeaderProtectionKey', '' ],
+	[ 'contentpaddingaddition', 'ContentPaddingAddition', '' ],
+	[ 'rekeyaftertime', 'RekeyAfterTime', '' ],
+	[ 'rekeytimeout', 'RekeyTimeout', '' ],
+	[ 'rejectaftertime', 'RejectAfterTime', '' ],
+	[ 'keepalivetimeout', 'KeepaliveTimeout', '' ],
+	[ 'maxhandshakeattempts', 'MaxHandshakeAttempts', '' ]
+];
+
+function cloneObj(o) {
+	var r = {};
+	Object.keys(o || {}).forEach(function(k) { r[k] = o[k]; });
+	return r;
+}
+
+function formField(label, control, hint, wide) {
+	return E('div', { 'class': 'awg-form-field' + (wide ? ' awg-form-field--wide' : '') }, [
+		E('label', { 'class': 'awg-form-label' }, label),
+		control,
+		hint ? E('div', { 'class': 'awg-form-hint' }, hint) : ''
+	]);
+}
+
+function formInput(value, placeholder, type) {
+	return E('input', {
+		'class': 'cbi-input-text awg-form-input',
+		'type': type || 'text',
+		'value': value == null ? '' : value,
+		'placeholder': placeholder || '',
+		'autocomplete': 'off',
+		'spellcheck': 'false'
+	});
+}
+
+function formSelect(options, value, placeholder) {
+	var sel = E('select', { 'class': 'cbi-input-select awg-form-input' },
+		options.map(function(o) {
+			return E('option', { 'value': o.value }, o.label);
+		}).concat([ E('option', { 'value': CUSTOM_OPT }, _('Custom…')) ]));
+	var custom = E('input', {
+		'class': 'cbi-input-text awg-form-input',
+		'type': 'text',
+		'placeholder': placeholder || '',
+		'autocomplete': 'off',
+		'spellcheck': 'false'
+	});
+	var wrap = E('div', { 'class': 'awg-select-custom' }, [ sel, custom ]);
+
+	function sync() {
+		custom.style.display = sel.value == CUSTOM_OPT ? '' : 'none';
+	}
+	function has(v) {
+		return options.some(function(o) { return o.value == v; });
+	}
+	function set(v) {
+		v = v == null ? '' : String(v);
+		if (has(v)) {
+			sel.value = v;
+			custom.value = '';
+		}
+		else {
+			sel.value = CUSTOM_OPT;
+			custom.value = v;
+		}
+		sync();
+	}
+	function get() {
+		return sel.value == CUSTOM_OPT ? custom.value.trim() : sel.value;
+	}
+
+	sel.addEventListener('change', function() {
+		sync();
+		if (sel.value == CUSTOM_OPT)
+			custom.focus();
+	});
+	set(value);
+	return { el: wrap, get: get, set: set, custom: custom, sel: sel };
+}
+
+function renderConfSection(name, obj, order) {
+	var lines = [ '[' + name + ']' ], seen = {};
+	order.forEach(function(k) {
+		var v = obj[k];
+		if (v == null || String(v).trim() === '')
+			return;
+		lines.push((CONF_LABELS[k] || k) + ' = ' + String(v).trim());
+		seen[k] = 1;
+	});
+	Object.keys(obj).forEach(function(k) {
+		var v = obj[k];
+		if (seen[k] || v == null || String(v).trim() === '')
+			return;
+		lines.push((CONF_LABELS[k] || k) + ' = ' + String(v).trim());
+	});
+	return lines.join('\n');
+}
+
 return view.extend({
 	handleSave: null,
 	handleSaveApply: null,
@@ -172,7 +316,7 @@ return view.extend({
 		if (!configRows.length)
 			configRows.push(E('tr', { 'class': 'tr awg-empty-row' }, E('td', {
 				'class': 'td', 'colspan': 6
-			}, E('em', {}, _('No configs yet. Add one by pasting a plain AmneziaWG config.')))));
+			}, E('em', {}, _('No configs yet. Click “Add config” to create one.')))));
 
 		var configTable = E('table', { 'class': 'table cbi-section-table awg-table' }, [
 			E('thead', {}, E('tr', { 'class': 'tr table-titles' }, [
@@ -406,16 +550,11 @@ return view.extend({
 
 	showEditor: function(cfg) {
 		var self = this,
-		    name = E('input', {
-			'class': 'cbi-input-text', 'type': 'text',
-			'value': cfg ? cfg.name : '', 'placeholder': 'config1'
-		    }),
-		    text = E('textarea', {
-			'class': 'cbi-input-textarea awg-conf-textarea',
-			'wrap': 'off', 'spellcheck': 'false',
-			'placeholder': '[Interface]\nPrivateKey = …\nAddress = 10.2.0.2/32\nJc = 4\n…\n\n[Peer]\nPublicKey = …\nAllowedIPs = 0.0.0.0/0\nEndpoint = host:51820'
-		    }, cfg ? cfg.text : ''),
-		    file = E('input', { 'type': 'file', 'accept': '.conf,.txt,text/plain' }),
+		    src = cfg ? base.parseConf(cfg.text) : { iface: {}, peers: [] },
+		    state = {
+			iface: cloneObj(src.iface),
+			peers: (src.peers && src.peers.length ? src.peers : [ {} ]).map(cloneObj)
+		    },
 		    users = cfg ? base.getTunnels().filter(function(t) {
 			var m = base.matchConfig(t, self.data[2]);
 			return m && m.name == cfg.name;
@@ -428,33 +567,182 @@ return view.extend({
 			oldRoute[t['.name']] = p.length && p[0].route_allowed_ips == '1';
 		});
 
+		/* ---------------- form controls ---------------- */
+
+		var fName = formInput(cfg ? cfg.name : '', 'config1'),
+		    file = E('input', { 'type': 'file', 'accept': '.conf,.txt,text/plain', 'class': 'awg-form-file' }),
+		    fPriv = formInput(state.iface.privatekey || '', 'PrivateKey'),
+		    fAddr = formInput(state.iface.address || '', '10.2.0.2/32, fd00::2/128'),
+		    fDns = formSelect([
+			{ value: '', label: _('Default (no DNS override)') },
+			{ value: '1.1.1.1, 1.0.0.1', label: _('Cloudflare (1.1.1.1, 1.0.0.1)') },
+			{ value: '8.8.8.8, 8.8.4.4', label: _('Google (8.8.8.8, 8.8.4.4)') },
+			{ value: '9.9.9.9, 149.112.112.112', label: _('Quad9 (9.9.9.9, 149.112.112.112)') }
+		    ], state.iface.dns || '', '1.1.1.1, 1.0.0.1'),
+		    fMtu = formSelect([
+			{ value: '', label: _('Default') },
+			{ value: '1280', label: '1280' },
+			{ value: '1320', label: '1320' },
+			{ value: '1380', label: '1380' },
+			{ value: '1420', label: '1420' },
+			{ value: '1500', label: '1500' }
+		    ], state.iface.mtu || '', '1380'),
+		    fIfPort = formSelect([
+			{ value: '', label: _('Auto (random)') },
+			{ value: '51820', label: '51820' },
+			{ value: '51821', label: '51821' }
+		    ], state.iface.listenport || '', '51820');
+
+		var peer = state.peers[0] || {},
+		    ep = peer.endpoint ? base.parseEndpoint(peer.endpoint) : null,
+		    fPub = formInput(peer.publickey || '', 'PublicKey'),
+		    fPsk = formInput(peer.presharedkey || '', _('Optional')),
+		    fHost = formInput(ep ? ep.host : (peer.endpoint || ''), 'vpn.example.com'),
+		    fPort = formInput(ep ? ep.port : '', '51820', 'text'),
+		    fAllowed = formSelect([
+			{ value: '0.0.0.0/0', label: _('All IPv4 traffic (0.0.0.0/0)') },
+			{ value: '0.0.0.0/0, ::/0', label: _('All IPv4 and IPv6 traffic (0.0.0.0/0, ::/0)') },
+			{ value: '10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16', label: _('Private networks only') }
+		    ], peer.allowedips != null ? peer.allowedips : '0.0.0.0/0', '0.0.0.0/0'),
+		    fKeep = formSelect([
+			{ value: '', label: _('Off') },
+			{ value: '15', label: _('15 seconds') },
+			{ value: '25', label: _('25 seconds') },
+			{ value: '30', label: _('30 seconds') },
+			{ value: '60', label: _('60 seconds') }
+		    ], (peer.persistentkeepalive && !/^(off|0)$/i.test(peer.persistentkeepalive)) ? peer.persistentkeepalive : '', '25');
+
+		var advFields = {};
+		ADV_DEFS.forEach(function(d) {
+			advFields[d[0]] = formInput(state.iface[d[0]] || '', d[2]);
+		});
+		var fRandomTrailers = E('input', { 'type': 'checkbox' }),
+		    fDisableCookies = E('input', { 'type': 'checkbox' });
+		fRandomTrailers.checked = base.truthy(state.iface.randomtrailers || '');
+		fDisableCookies.checked = base.truthy(state.iface.disablecookies || '');
+
+		function applyState() {
+			var p = state.peers[0] || {},
+			    pep = p.endpoint ? base.parseEndpoint(p.endpoint) : null;
+			fPriv.value = state.iface.privatekey || '';
+			fAddr.value = state.iface.address || '';
+			fDns.set(state.iface.dns || '');
+			fMtu.set(state.iface.mtu || '');
+			fIfPort.set(state.iface.listenport || '');
+			ADV_DEFS.forEach(function(d) { advFields[d[0]].value = state.iface[d[0]] || ''; });
+			fRandomTrailers.checked = base.truthy(state.iface.randomtrailers || '');
+			fDisableCookies.checked = base.truthy(state.iface.disablecookies || '');
+			fPub.value = p.publickey || '';
+			fPsk.value = p.presharedkey || '';
+			fHost.value = pep ? pep.host : (p.endpoint || '');
+			fPort.value = pep ? pep.port : '';
+			fAllowed.set(p.allowedips != null ? p.allowedips : '0.0.0.0/0');
+			fKeep.set((p.persistentkeepalive && !/^(off|0)$/i.test(p.persistentkeepalive)) ? p.persistentkeepalive : '');
+		}
+
 		file.addEventListener('change', function() {
 			var f = file.files[0];
 			if (!f)
 				return;
 			var r = new FileReader();
 			r.onload = function() {
-				text.value = r.result;
-				if (!name.value)
-					name.value = f.name.replace(/\.(conf|txt)$/i, '').replace(/[^A-Za-z0-9_.-]/g, '_');
+				var parsed = base.parseConf(r.result);
+				state.iface = cloneObj(parsed.iface);
+				state.peers = (parsed.peers && parsed.peers.length ? parsed.peers : [ {} ]).map(cloneObj);
+				applyState();
+				if (!fName.value)
+					fName.value = f.name.replace(/\.(conf|txt)$/i, '').replace(/[^A-Za-z0-9_.-]/g, '_');
+				base.notify(_('Configuration loaded from file.'), 'info');
 			};
 			r.readAsText(f);
 		});
 
-		ui.showModal(cfg ? _('Edit config “%s”').format(cfg.name) : _('Add config'), [
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, _('Name')),
-				E('div', { 'class': 'cbi-value-field' }, name)
+		function collect() {
+			var iface = cloneObj(state.iface), p = cloneObj(state.peers[0] || {});
+			function setOpt(obj, key, val) {
+				val = val == null ? '' : String(val).trim();
+				if (val === '')
+					delete obj[key];
+				else
+					obj[key] = val;
+			}
+			setOpt(iface, 'privatekey', fPriv.value);
+			setOpt(iface, 'address', fAddr.value);
+			setOpt(iface, 'dns', fDns.get());
+			setOpt(iface, 'mtu', fMtu.get());
+			setOpt(iface, 'listenport', fIfPort.get());
+			ADV_DEFS.forEach(function(d) { setOpt(iface, d[0], advFields[d[0]].value); });
+			if (fRandomTrailers.checked) iface.randomtrailers = 'on'; else delete iface.randomtrailers;
+			if (fDisableCookies.checked) iface.disablecookies = 'on'; else delete iface.disablecookies;
+
+			setOpt(p, 'publickey', fPub.value);
+			setOpt(p, 'presharedkey', fPsk.value);
+			var host = fHost.value.trim(), port = fPort.value.trim() || '51820';
+			if (host) {
+				var cleanHost = host.replace(/^\[|\]$/g, '');
+				setOpt(p, 'endpoint', (cleanHost.indexOf(':') >= 0 ? '[' + cleanHost + ']' : cleanHost) + ':' + port);
+			}
+			else {
+				delete p.endpoint;
+			}
+			setOpt(p, 'allowedips', fAllowed.get());
+			setOpt(p, 'persistentkeepalive', fKeep.get());
+
+			var peers = [ p ].concat(state.peers.slice(1).map(cloneObj));
+			var body = renderConfSection('Interface', iface, IFACE_ORDER) + '\n\n' +
+				peers.map(function(item) { return renderConfSection('Peer', item, PEER_ORDER); }).join('\n\n') + '\n';
+			return body;
+		}
+
+		/* ---------------- dialog layout ---------------- */
+
+		var advGrid = E('div', { 'class': 'awg-form-grid awg-form-grid--3' },
+			ADV_DEFS.map(function(d) {
+				return formField(d[1], advFields[d[0]]);
+			}));
+
+		var content = E('div', { 'class': 'awg-config-form' }, [
+			E('div', { 'class': 'awg-form-section' }, [
+				E('div', { 'class': 'awg-form-section-title' }, _('Interface')),
+				E('div', { 'class': 'awg-form-grid' }, [
+					formField(_('Name') + ' *', fName, _('Letters, digits, dot, dash, underscore; max 40.')),
+					formField(_('Load from file'), file, _('Read all fields from a .conf file.')),
+					formField(_('PrivateKey') + ' *', fPriv, '', true),
+					formField(_('Address'), fAddr, ''),
+					formField(_('DNS'), fDns.el, _('Optional')),
+					formField(_('MTU'), fMtu.el, _('Default is fine for most networks.')),
+					formField(_('ListenPort'), fIfPort.el, _('Auto lets the OS pick a port.'))
+				])
 			]),
-			E('div', { 'class': 'cbi-value' }, [
-				E('label', { 'class': 'cbi-value-title' }, _('Load from file')),
-				E('div', { 'class': 'cbi-value-field' }, file)
+			E('div', { 'class': 'awg-form-section' }, [
+				E('div', { 'class': 'awg-form-section-title' }, _('Peer')),
+				E('div', { 'class': 'awg-form-grid' }, [
+					formField(_('PublicKey') + ' *', fPub, '', true),
+					formField(_('PresharedKey'), fPsk, _('Optional extra shared secret.'), true),
+					formField(_('Endpoint host'), fHost, ''),
+					formField(_('Endpoint port'), fPort, ''),
+					formField(_('AllowedIPs'), fAllowed.el, _('Which traffic is routed through the tunnel.')),
+					formField(_('PersistentKeepalive'), fKeep.el, _('Helps keep NAT mappings open.'))
+				])
 			]),
-			text,
+			E('details', { 'class': 'awg-form-advanced' }, [
+				E('summary', {}, _('Advanced AmneziaWG parameters')),
+				E('div', { 'class': 'awg-form-advanced-hint' },
+					_('Leave empty to use defaults. Values loaded from a file are preserved automatically.')),
+				advGrid,
+				E('div', { 'class': 'awg-form-checks' }, [
+					E('label', { 'class': 'awg-form-check' }, [ fRandomTrailers, ' ', 'RandomTrailers' ]),
+					E('label', { 'class': 'awg-form-check' }, [ fDisableCookies, ' ', 'DisableCookies' ])
+				])
+			]),
 			users.length ? E('label', { 'class': 'awg-check-label' }, [
 				reapply, ' ',
 				_('Re-apply to tunnel(s): %s').format(users.map(function(t) { return t['.name']; }).join(', '))
-			]) : '',
+			]) : ''
+		]);
+
+		ui.showModal(cfg ? _('Edit config “%s”').format(cfg.name) : _('Add config'), [
+			content,
 			E('div', { 'class': 'right awg-modal-actions' }, [
 				E('button', {
 					'class': 'btn cbi-button-neutral', 'type': 'button',
@@ -463,8 +751,8 @@ return view.extend({
 				E('button', {
 					'class': 'btn cbi-button-positive important', 'type': 'button',
 					'click': function() {
-						var n = name.value.trim(),
-						    body = text.value.replace(/\r\n/g, '\n');
+						var n = fName.value.trim(),
+						    body = collect().replace(/\r\n/g, '\n');
 						if (!base.validName(n)) {
 							base.notify(_('Name: letters, digits, dot, dash, underscore (max 40).'), 'warning');
 							return;
