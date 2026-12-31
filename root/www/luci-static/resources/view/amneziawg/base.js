@@ -11,7 +11,7 @@
  * dialogs, translation of backend result codes and plain-config parsing.
  */
 
-var pluginVersion = 'v1.1.0-1';
+var pluginVersion = 'v1.2.0-1';
 var repositoryURL = 'https://github.com/Arthur97172/luci-app-amneziawg';
 var CONF_DIR = '/etc/amneziawg/configs';
 
@@ -87,6 +87,7 @@ var ICONS = {
 	download: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>',
 	upload: '<path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M4 5h16"/>',
 	activity: '<path d="M3 12h4l2.5-7 5 14L17 12h4"/>',
+	logs: '<path d="M5 6h14M5 12h14M5 18h9"/>',
 	dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 	link: '<path d="M10 14a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 5.93"/><path d="M14 10a5 5 0 0 0-7.07 0L4.81 12.12a5 5 0 0 0 7.07 7.07L13 18.07"/>',
 	logo: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 7.5l4.5 2.5v4L12 16.5 7.5 14v-4z"/>',
@@ -259,6 +260,9 @@ function cssLink() {
 
 function pageRoot(children) {
 	theme.start();
+	var tabmenu = document.getElementById('tabmenu');
+	if (tabmenu)
+		tabmenu.classList.add('awg-tabmenu');
 	return E('div', { 'class': 'awg-page' }, [ cssLink() ].concat(children));
 }
 

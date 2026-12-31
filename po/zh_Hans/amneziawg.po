@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.1.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -263,7 +263,7 @@ msgid "Server status"
 msgstr "服务端状态"
 
 msgid "Service status"
-msgstr "运行状态"
+msgstr "服务状态"
 
 msgid "Tools"
 msgstr "工具"
@@ -768,3 +768,69 @@ msgstr "amneziawg-go 进程"
 
 msgid "amneziawg-go process current CPU usage: %s of one core"
 msgstr "amneziawg-go 进程当前 CPU 占用：单核 %s"
+
+msgid "Basic info"
+msgstr "基本信息"
+
+msgid "Node settings"
+msgstr "节点设置"
+
+msgid "Tunnel config"
+msgstr "隧道配置"
+
+msgid "Runtime log"
+msgstr "运行日志"
+
+msgid "System log, update logs and service status"
+msgstr "系统日志、更新日志和服务状态"
+
+msgid "Unable to load logs."
+msgstr "无法加载日志。"
+
+msgid "No AmneziaWG entries in the system log yet."
+msgstr "系统日志中还没有 AmneziaWG 相关记录。"
+
+msgid "No update logs yet."
+msgstr "还没有更新日志。"
+
+msgid "No status available."
+msgstr "暂无状态信息。"
+
+msgid "Update logs"
+msgstr "更新日志"
+
+msgid "Clear update logs"
+msgstr "清除更新日志"
+
+msgid "Export diag"
+msgstr "导出诊断"
+
+msgid "Refreshed"
+msgstr "已刷新"
+
+msgid "Refresh failed"
+msgstr "刷新失败"
+
+msgid "Update logs cleared."
+msgstr "已清除更新日志。"
+
+msgid "Clear logs failed."
+msgstr "清除日志失败。"
+
+msgid "Empty diagnostic output."
+msgstr "诊断输出为空。"
+
+msgid "Diagnostics exported."
+msgstr "已导出诊断信息。"
+
+msgid "Export failed."
+msgstr "导出失败。"
+
+msgid "Log center"
+msgstr "日志中心"
+
+msgid "Runtime and update logs, plus service status."
+msgstr "运行日志、更新日志和服务状态。"
+
+msgid "Plain AmneziaWG configs are kept in %s. Apply them to tunnels on this page."
+msgstr "纯 AmneziaWG 配置文件保存在 %s，可在本页将其应用到隧道。"

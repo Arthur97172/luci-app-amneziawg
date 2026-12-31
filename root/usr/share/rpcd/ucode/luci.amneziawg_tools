@@ -264,6 +264,105 @@ function luciStatus() {
 	return { state: 'error', ok: false, error: 'exec_failed' };
 }
 
+/* ---------------- runtime logs and diagnostics ---------------- */
+
+function clampInt(v, dflt, lo, hi) {
+	let n = null;
+	try { n = int(v); } catch (e) { n = null; }
+	if (n == null || !(n >= lo)) n = dflt;
+	if (n < lo) n = lo;
+	if (n > hi) n = hi;
+	return n;
+}
+
+function runCmd(cmd) {
+	let proc = null;
+	try { proc = popen(cmd, 'r'); } catch (e) { return { rc: 127, out: '' }; }
+	if (proc == null)
+		return { rc: 127, out: '' };
+	let out = '';
+	try { out = proc.read('all') || ''; } catch (e) { out = ''; }
+	let rc = 1;
+	try { rc = proc.close(); } catch (e) { rc = 1; }
+	return { rc, out };
+}
+
+function runtimeLog(n) {
+	const r = runCmd('logread 2>/dev/null | grep -iE "amneziawg|awg0|awg-manage|awg-run" | grep -v "not a WLAN dev" | tail -n ' + n);
+	const text = trim(r.out || '');
+	return text ? text + '\n' : 'No AmneziaWG entries in the system log yet.\n';
+}
+
+function readLogFile(path) {
+	try { return readfile(path, 131072) || ''; } catch (e) { return ''; }
+}
+
+function updateLogs() {
+	let parts = [];
+	const defs = [
+		[ 'amneziawg-tools update', coreDefs.tools.logPath ],
+		[ 'amneziawg-go update', coreDefs.go.logPath ],
+		[ 'LuCI plugin update result', '/tmp/amneziawg-luci-update.result' ]
+	];
+	for (let d in defs) {
+		let text = readLogFile(d[1]);
+		text = text ? trim(text) : '';
+		push(parts, '== ' + d[0] + ' ==\n' + (text || '(no log yet)'));
+	}
+	return join('\n\n', parts) + '\n';
+}
+
+function serviceStatusText() {
+	let parts = [];
+	push(parts, '== awg-manage status ==');
+	const st = runCmd('/usr/sbin/awg-manage status 2>&1');
+	push(parts, trim(st.out || '') || '(no output)');
+	push(parts, '');
+	push(parts, '== awg show ==');
+	const show = runCmd('/usr/bin/awg show 2>&1');
+	push(parts, trim(show.out || '') || '(no output)');
+	push(parts, '');
+	push(parts, '== interfaces ==');
+	const ifc = runCmd('ip -o -4 addr show 2>/dev/null | grep -E "awg|amneziawg"');
+	push(parts, trim(ifc.out || '') || '(no AmneziaWG interfaces)');
+	return join('\n', parts) + '\n';
+}
+
+function getAmneziaLogs(request) {
+	const n = clampInt(request.args.lines, 200, 5, 500);
+	const scope = request.args.scope == null ? 'all' : '' + request.args.scope;
+	const out = {};
+	if (scope != 'status') {
+		out.logread = runtimeLog(n);
+		out.update_log = updateLogs();
+	}
+	if (scope != 'logs')
+		out.status = serviceStatusText();
+	return out;
+}
+
+function clearAmneziaLogs() {
+	let ok = true;
+	for (let p in [ coreDefs.tools.logPath, coreDefs.go.logPath ]) {
+		if (writefile(p, '') == null)
+			ok = false;
+	}
+	return { ok };
+}
+
+function diagAmneziaLogs() {
+	let t = '== amneziawg diag ==\n';
+	const ver = luciVersion();
+	t += 'plugin: ' + (ver.ok ? ver.version : 'unknown') + '\n';
+	t += 'time: ' + sprintf('%d', time()) + '\n\n';
+	t += '== awg-manage status ==\n';
+	const st = runCmd('/usr/sbin/awg-manage status 2>&1');
+	t += (trim(st.out || '') || '(no output)') + '\n\n';
+	t += '== runtime log ==\n' + runtimeLog(200) + '\n';
+	t += '== update logs ==\n' + updateLogs();
+	return { text: t };
+}
+
 return {
 	'luci.amneziawg_tools': {
 		getCoreUpdate: {
@@ -312,6 +411,12 @@ return {
 			args: { action: 'install', current: '', allow_downgrade: false },
 			call: function(request) { return luciInstall(request); }
 		},
-		getLuciUpdateStatus: { call: luciStatus }
+		getLuciUpdateStatus: { call: luciStatus },
+		getLogs: {
+			args: { lines: 200, scope: 'all' },
+			call: function(request) { return getAmneziaLogs(request); }
+		},
+		clearLogs: { call: clearAmneziaLogs },
+		diag: { call: diagAmneziaLogs }
 	}
 };

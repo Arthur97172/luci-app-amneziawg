@@ -8,8 +8,8 @@
 'require view/amneziawg/base as base';
 
 /*
- * Overview: AmneziaWG service status and control, version information,
- * process resources and traffic, plus server details and quick links.
+ * Basic info: AmneziaWG service status and control, version information,
+ * process resources and traffic, plus server details.
  */
 
 var TRAFFIC_POINTS = 31;
@@ -79,7 +79,6 @@ return view.extend({
 		/* ---------------- service control card ---------------- */
 
 		var runState = E('div', { 'class': 'awg-stat-v awg-run-state' }, '● ' + _('Collecting data...'));
-		var runSub = E('div', { 'class': 'awg-stat-s awg-run-sub' }, '');
 		var transitionText = E('span', {}, '');
 		var runTransition = E('div', { 'class': 'awg-run-transition' }, [
 			E('span', { 'class': 'awg-spinner' }),
@@ -97,11 +96,10 @@ return view.extend({
 
 		var serviceCard = E('section', { 'class': 'awg-card awg-glass awg-service-card' }, [
 			E('div', { 'class': 'awg-service-head' }, [
-				E('h3', {}, [ base.icon('power'), ' ', _('Service control') ]),
-				runState
+				E('h3', {}, [ base.icon('power'), ' ', _('Service control') ])
 			]),
 			E('div', { 'class': 'awg-service-controls-tail' }, [ powerBtn, restartBtn ]),
-			runSub,
+			runState,
 			runTransition
 		]);
 
@@ -283,30 +281,6 @@ return view.extend({
 		if (narrow && narrow.addEventListener)
 			narrow.addEventListener('change', syncCollapsed);
 
-		/* ---------------- quick links ---------------- */
-
-		var navCard = E('section', { 'class': 'awg-card awg-glass awg-links-card' }, [
-			E('h3', {}, [ base.icon('link'), ' ', _('Quick links') ]),
-			E('div', { 'class': 'awg-link-grid' }, [
-				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/devices') }, [
-					E('strong', {}, _('Devices')),
-					E('span', {}, _('Add, disable, remove and show VPN configs and QR codes.'))
-				]),
-				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/configs') }, [
-					E('strong', {}, _('Configs')),
-					E('span', {}, _('Store and edit plain AmneziaWG config files.'))
-				]),
-				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/tunnels') }, [
-					E('strong', {}, _('Tunnels')),
-					E('span', {}, _('Create network interfaces and apply stored configs.'))
-				]),
-				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/install') }, [
-					E('strong', {}, _('Install & Deploy')),
-					E('span', {}, _('Install and update amneziawg-tools, amneziawg-go and the LuCI plugin.'))
-				])
-			])
-		]);
-
 		/* ---------------- state and painting ---------------- */
 
 		var currentSt = {};
@@ -340,20 +314,6 @@ return view.extend({
 			var up = st.state === 'up';
 			runState.textContent = '● ' + (up ? _('Running') : _('Not running'));
 			runState.style.color = up ? 'var(--awg-ok)' : 'var(--awg-muted)';
-			runSub.style.color = ready ? '' : 'var(--awg-warn)';
-			if (!ready) {
-				runSub.textContent = _('amneziawg-go or amneziawg-tools is missing');
-			} else if (up) {
-				var parts = [];
-				if (st.addr) parts.push(st.addr);
-				if (parseInt(st.runtime_uptime, 10) > 0)
-					parts.push(_('Uptime') + ' ' + base.formatClock(st.runtime_uptime));
-				if (st.peers != null)
-					parts.push(_('%d devices').format(parseInt(st.peers, 10) || 0));
-				runSub.textContent = parts.join(' · ');
-			} else {
-				runSub.textContent = _('Service is stopped');
-			}
 			paintPowerButton(up, false);
 			powerBtn.disabled = !up && !ready;
 			restartBtn.disabled = !ready;
@@ -737,8 +697,7 @@ return view.extend({
 						coreBanner,
 						E('div', { 'class': 'awg-grid awg-g4' }, [ serviceCard, verCard, cpuCard, memCard ]),
 						trafficCard,
-						detailsCard,
-						navCard
+						detailsCard
 					]),
 					base.versionFooter()
 				])

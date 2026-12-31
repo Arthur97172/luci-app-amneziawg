@@ -34,7 +34,9 @@
 					"getGoUpdate",
 					"getLuciVersion",
 					"checkLuciUpdate",
-					"getLuciUpdateStatus"
+					"getLuciUpdateStatus",
+					"getLogs",
+					"diag"
 				]
 			},
 			"uci": [
@@ -108,7 +110,8 @@
 					"prepareGoUpload",
 					"startGoUpload",
 					"cancelGoUpload",
-					"startLuciUpdate"
+					"startLuciUpdate",
+					"clearLogs"
 				]
 			},
 			"uci": [

@@ -4,7 +4,7 @@
 
 A LuCI plugin for OpenWrt that merges AmneziaWG server device management with client config and tunnel management in one interface. Run an AmneziaWG server on the router and generate configs / QR codes for phones and laptops, or store plain AmneziaWG config files, apply them to network interfaces and watch handshakes and traffic. The frontend is written in LuCI JavaScript; the backend is a Shell script (`awg-manage`) plus LuCI's UCI / network interfaces. No Python and no external services are required.
 
-The entry lives under **Services → AmneziaWG** (`admin/services/amneziawg`) with five pages: **Overview**, **Devices**, **Configs**, **Tunnels** and **Install & Deploy**.
+The entry lives under **Services → AmneziaWG** (`admin/services/amneziawg`) with five pages: **Basic info**, **Node settings**, **Tunnel config**, **Install & Deploy** and **Runtime log**.
 
 > The plugin does not bundle AmneziaWG tools or the userspace / kernel implementation. Server mode needs `amneziawg-tools`, `amneziawg-go` and `qrencode`; client tunnel mode needs `luci-proto-amneziawg` and `amneziawg-tools`. Install the required packages with opkg / apk.
 >
@@ -63,14 +63,13 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 
 ## Features
 
-### Overview
+### Basic info
 
 - Top bar: AmneziaWG running state and uptime, with an installation hint and jump button when core components are missing.
-- Service control: Tailscale-style power and restart buttons; after starting / stopping / restarting the real service state is verified again and failures are reported.
+- Service control: Tailscale-style power and restart buttons; after starting / stopping / restarting the real service state is verified again and failures are reported. The running / not running indicator sits below the buttons.
 - Four cards in one row: service control, AmneziaWG version (Tools version, Core version amneziawg-go, LuCI plugin; click to open Install & Deploy), AmneziaWG CPU and AmneziaWG memory (ring charts; CPU is live usage of the amneziawg-go process, memory is its resident set size).
 - AmneziaWG traffic: current download / upload rates, totals since this run, and a 90-second dual line chart with mouse or touch hover for any point.
 - Server details: interface address, listen port, MTU, server public key, obfuscation parameters, device count, client tunnels and stored configs; folds automatically on narrow phone screens.
-- Quick links to **Devices**, **Configs**, **Tunnels** and **Install & Deploy**.
 - Status refreshes every 3 seconds; tunnel and config counts refresh every 10 seconds.
 
 ### Install & Deploy
@@ -80,43 +79,45 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 - LuCI update: shows installed version, latest version and project URL, and provides **Check update** / **Install update** to download and install the plugin and Chinese language pack for the current package manager from GitHub releases. It will not downgrade automatically when the installed version is newer than the latest release.
 - Update tasks run in the background with one task at a time; the log can be reversed.
 
-### Devices
+### Node settings
 
 - Server device list: name, automatically assigned IP address, routing mode (Full / Split), last handshake, RX and TX traffic.
 - Add device: enter a name and purpose; the next free IP, keys and preshared key are generated automatically.
 - **Config / QR** dialog: view and copy the complete client config, show a QR code that AmneziaVPN imports with "Import from QR code", and switch between Full and Split mode.
 - Enable / disable and delete devices (with confirmation), plus manual refresh.
 
-### Configs
-
-- Plain AmneziaWG `.conf` files are stored in `/etc/amneziawg/configs` with mode `600`.
-- Paste text or load a local `.conf` / `.txt` file; before saving the `[Interface] PrivateKey`, `[Peer]` section and `PublicKey` are validated.
-- The list shows endpoint, address and which tunnels currently use each config.
-- Apply any config to an existing tunnel with one click, optionally routing Allowed IPs.
-- Editing a config in use can re-apply it to its tunnels; deleting a config leaves running tunnels untouched.
-
-### Tunnels
+### Tunnel config
 
 - Manage network interfaces with proto `amneziawg`: state, current config, endpoint, last handshake, RX / TX traffic.
 - Add tunnel: interface name, config, firewall zone and whether to route Allowed IPs.
 - Start / stop and delete tunnels (removing peers and firewall zone membership) and refresh status.
 - Applying a config writes the plain config into the UCI `network` interface and `amneziawg_<iface>` peers, then reloads the network.
+- Plain AmneziaWG `.conf` files are stored in `/etc/amneziawg/configs` with mode `600`.
+- Paste text or load a local `.conf` / `.txt` file; before saving the `[Interface] PrivateKey`, `[Peer]` section and `PublicKey` are validated.
+- The list shows endpoint, address and which tunnels currently use each config; apply any config to an existing tunnel with one click, optionally routing Allowed IPs.
+- Editing a config in use can re-apply it to its tunnels; deleting a config leaves running tunnels untouched.
+
+### Runtime log
+
+- Tailscale-style log center layout with three segmented views: **Runtime log**, **Update logs** and **Service status**.
+- Runtime log shows AmneziaWG-related entries from the system log; update logs collect the output of `amneziawg-tools`, `amneziawg-go` and LuCI plugin updates; service status shows `awg-manage status`, `awg show` and interface addresses.
+- Supports manual refresh, clearing plugin update logs and exporting a diagnostic file.
 
 ## Usage
 
-### Server side (Devices)
+### Server side (Node settings)
 
-1. Make sure `amneziawg-tools`, `amneziawg-go` and `qrencode` are installed, then start the service from **Overview**.
-2. Open **Devices**, enter a device name, pick **Full** or **Split** and click **Add and generate config**.
+1. Make sure `amneziawg-tools`, `amneziawg-go` and `qrencode` are installed, then start the service from **Basic info**.
+2. Open **Node settings**, enter a device name, pick **Full** or **Split** and click **Add and generate config**.
 3. Click **Config / QR** on the device row and scan the QR code with AmneziaVPN on the phone, or copy the config text manually.
 4. Use **Disable** to pause a device and **Delete** when it is no longer needed.
 
-### Client side (Configs and Tunnels)
+### Client side (Tunnel config)
 
-1. Open **Configs**, click **Add config**, paste a plain AmneziaWG config or load it from a file, then save.
-2. Open **Tunnels**, click **Add tunnel**, enter an interface name (for example `awg2`), choose a config and firewall zone, and tick **Route Allowed IPs** if needed.
+1. Open **Tunnel config**, click **Add config** in the **Stored configs** section, paste a plain AmneziaWG config or load it from a file, then save.
+2. In the tunnels section on the same page, click **Add tunnel**, enter an interface name (for example `awg2`), choose a config and firewall zone, and tick **Route Allowed IPs** if needed.
 3. Use **Apply** on a tunnel row to switch configs, and **Start / Stop** to control the interface.
-4. You can also apply a config directly from the **Apply to tunnel** column on the **Configs** page.
+4. You can also apply a config directly from the **Apply to tunnel** column in the configs list.
 
 ## Interface
 
