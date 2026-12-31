@@ -11,7 +11,7 @@
  * dialogs, translation of backend result codes and plain-config parsing.
  */
 
-var pluginVersion = 'v1.4.2-1';
+var pluginVersion = 'v1.5.0-1';
 var repositoryURL = 'https://github.com/Arthur97172/luci-app-amneziawg';
 var CONF_DIR = '/etc/amneziawg/configs';
 
@@ -157,6 +157,13 @@ var ERROR_MESSAGES = {
 	pool_full: 'The address pool is full.',
 	not_found: 'Device not found.',
 	bad_mode: 'Invalid routing mode.',
+	bad_address: 'Enter a valid IPv4 address.',
+	bad_port: 'Listen port must be between 1 and 65535.',
+	bad_mtu: 'MTU must be between 576 and 9000.',
+	bad_endpoint: 'Enter the public domain or IPv4 address clients use to connect.',
+	bad_dns: 'Enter one or more valid DNS addresses.',
+	bad_lan_cidr: 'Enter a valid IPv4 CIDR, for example 192.168.10.0/24.',
+	bad_obfuscation: 'Obfuscation parameters must be unsigned integers.',
 	genkey: 'Failed to generate keys.',
 	setconf: 'Failed to apply the server configuration.',
 	no_pubkey: 'The server public key is not available yet.',

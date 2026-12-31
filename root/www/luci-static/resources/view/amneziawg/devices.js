@@ -76,6 +76,153 @@ return view.extend({
 	draw: function() {
 		var self = this;
 		var up = this.status.state === 'up';
+		var st = this.status || {};
+
+		function settingValue(key, fallback) {
+			var v = st[key];
+			return (v === undefined || v === null || v === '') ? fallback : v;
+		}
+
+		function formField(label, control, hint) {
+			return E('div', { 'class': 'awg-form-field' }, [
+				E('label', { 'class': 'awg-form-label' }, label),
+				control,
+				hint ? E('div', { 'class': 'awg-form-hint' }, hint) : ''
+			]);
+		}
+
+		var fAddress = E('input', {
+			'type': 'text', 'class': 'cbi-input-text awg-form-input',
+			'placeholder': '10.66.66.1', 'maxlength': '15',
+			'value': settingValue('address', '10.66.66.1')
+		});
+		var fPort = E('input', {
+			'type': 'number', 'class': 'cbi-input-text awg-form-input',
+			'min': '1', 'max': '65535', 'step': '1',
+			'value': settingValue('port', '51820')
+		});
+		var fMtu = E('input', {
+			'type': 'number', 'class': 'cbi-input-text awg-form-input',
+			'min': '576', 'max': '9000', 'step': '1',
+			'value': settingValue('mtu', '1380')
+		});
+		var fEndpoint = E('input', {
+			'type': 'text', 'class': 'cbi-input-text awg-form-input',
+			'placeholder': 'vpn.example.com / 203.0.113.10', 'maxlength': '253',
+			'value': settingValue('endpoint_host', '')
+		});
+		var fDns = E('input', {
+			'type': 'text', 'class': 'cbi-input-text awg-form-input',
+			'placeholder': '192.168.10.1, 223.5.5.5',
+			'value': settingValue('dns', '192.168.50.1')
+		});
+		var fLan = E('input', {
+			'type': 'text', 'class': 'cbi-input-text awg-form-input',
+			'placeholder': '192.168.10.0/24',
+			'value': settingValue('lan_cidr', '192.168.50.0/24')
+		});
+		var fPubkey = E('input', {
+			'type': 'text', 'class': 'cbi-input-text awg-form-input',
+			'readonly': 'readonly', 'autocomplete': 'off', 'spellcheck': 'false',
+			'value': settingValue('pubkey', '')
+		});
+		var regenKeyBtn = E('button', {
+			'class': 'btn cbi-button cbi-button-neutral awg-key-btn', 'type': 'button',
+			'title': _('Generate a random key')
+		}, _('Random key'));
+		regenKeyBtn.addEventListener('click', function() {
+			if (regenKeyBtn.disabled)
+				return;
+			base.confirmDialog(
+				_('Regenerate server key?'),
+				_('All clients must import a new configuration after the server key changes. Continue?'),
+				_('Generate')
+			).then(function(ok) {
+				if (!ok)
+					return;
+				regenKeyBtn.disabled = true;
+				return base.manage([ 'keygen' ]).then(function(out) {
+					regenKeyBtn.disabled = false;
+					var res = base.parseResult(out);
+					if (!res.ok) {
+						base.notifyResult(out);
+						return;
+					}
+					base.notify(_('Server key regenerated.'), 'info');
+					return self.refresh();
+				}).catch(function() {
+					regenKeyBtn.disabled = false;
+					base.notify(_('Unable to generate key.'), 'danger');
+				});
+			});
+		});
+		var pubkeyControl = E('div', { 'class': 'awg-key-row' }, [ fPubkey, regenKeyBtn ]);
+		var pubkeyField = formField(_('Server public key'), pubkeyControl, _('Generated from the server private key (read-only).'));
+		pubkeyField.classList.add('awg-form-field--wide');
+
+		var obfDefs = [
+			[ 'jc', 'Jc', '4' ], [ 'jmin', 'Jmin', '50' ], [ 'jmax', 'Jmax', '1000' ],
+			[ 's1', 'S1', '86' ], [ 's2', 'S2', '574' ],
+			[ 'h1', 'H1', '1234567' ], [ 'h2', 'H2', '2345678' ],
+			[ 'h3', 'H3', '3456789' ], [ 'h4', 'H4', '4567890' ]
+		];
+		var obfInputs = {};
+		var obfFields = obfDefs.map(function(d) {
+			obfInputs[d[0]] = E('input', {
+				'type': 'number', 'class': 'cbi-input-text awg-form-input',
+				'min': '0', 'max': '4294967295', 'step': '1',
+				'value': settingValue(d[0], d[2])
+			});
+			return formField(d[1], obfInputs[d[0]]);
+		});
+
+		var saveSettingsBtn = E('button', {
+			'class': 'btn cbi-button cbi-button-apply', 'type': 'button',
+			'click': function() {
+				saveSettingsBtn.disabled = true;
+				var args = [ 'settings',
+					fAddress.value.trim(), fPort.value.trim(), fMtu.value.trim(),
+					fEndpoint.value.trim(), fDns.value.trim(), fLan.value.trim() ];
+				obfDefs.forEach(function(d) { args.push(obfInputs[d[0]].value.trim()); });
+				return base.manage(args).then(function(out) {
+					saveSettingsBtn.disabled = false;
+					var res = base.parseResult(out);
+					if (!res.ok) {
+						base.notifyResult(out);
+						return;
+					}
+					base.notify(_('Settings saved.'), 'info');
+					return self.refresh();
+				});
+			}
+		}, _('Save settings'));
+
+		var settingsCard = E('section', { 'class': 'awg-card awg-glass awg-install-card awg-settings-card' }, [
+			E('div', { 'class': 'awg-install-head' }, [
+				E('h3', {}, [ base.icon('server'), ' ', _('Basic settings') ])
+			]),
+			E('div', { 'class': 'awg-card-block' }, [
+				E('div', { 'class': 'awg-config-form' }, [
+					E('div', { 'class': 'awg-form-section' }, [
+						E('h4', { 'class': 'awg-form-section-title' }, _('Server')),
+						E('div', { 'class': 'awg-form-grid awg-form-grid--3' }, [
+							formField(_('Address'), fAddress, _('Server tunnel IPv4 address.')),
+							formField(_('Listen port'), fPort, _('UDP port the server listens on (1-65535).')),
+							formField(_('MTU'), fMtu, _('Tunnel MTU (576-9000).')),
+							formField(_('Endpoint'), fEndpoint, _('Public domain or IPv4 address clients use to connect.')),
+							formField(_('DNS'), fDns, _('Comma-separated DNS servers pushed to clients.')),
+							formField(_('LAN subnet'), fLan, _('IPv4 CIDR reachable in split mode.')),
+							pubkeyField
+						])
+					]),
+					E('div', { 'class': 'awg-form-section' }, [
+						E('h4', { 'class': 'awg-form-section-title' }, _('Obfuscation')),
+						E('div', { 'class': 'awg-form-grid awg-form-grid--3' }, obfFields)
+					]),
+					E('div', { 'class': 'awg-form-actions' }, [ saveSettingsBtn ])
+				])
+			])
+		]);
 
 		var rows = this.peers.map(function(p) {
 			var routeLabel = p.route === 'full' ? _('Full') : _('Split');
@@ -177,6 +324,7 @@ return view.extend({
 				E('div', { 'class': 'awg-wrap' }, [
 					topbar,
 					E('main', { 'class': 'awg-main' }, [
+			settingsCard,
 			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
 				E('div', { 'class': 'awg-install-head' }, [
 					E('h3', {}, [ base.icon('server'), ' ', _('Add device') ])

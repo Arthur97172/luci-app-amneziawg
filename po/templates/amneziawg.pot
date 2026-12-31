@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.4.2\n"
+"Project-Id-Version: luci-app-amneziawg 1.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-30 00:00+0000\n"
 "MIME-Version: 1.0\n"
@@ -540,4 +540,73 @@ msgid "Tunnel list"
 msgstr ""
 
 msgid "Config list"
+msgstr ""
+
+msgid "Basic settings"
+msgstr ""
+
+msgid "Server"
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "LAN subnet"
+msgstr ""
+
+msgid "UDP port the server listens on (1-65535)."
+msgstr ""
+
+msgid "Tunnel MTU (576-9000)."
+msgstr ""
+
+msgid "Public domain or IPv4 address clients use to connect."
+msgstr ""
+
+msgid "Comma-separated DNS servers pushed to clients."
+msgstr ""
+
+msgid "IPv4 CIDR reachable in split mode."
+msgstr ""
+
+msgid "Listen port must be between 1 and 65535."
+msgstr ""
+
+msgid "MTU must be between 576 and 9000."
+msgstr ""
+
+msgid "Enter the public domain or IPv4 address clients use to connect."
+msgstr ""
+
+msgid "Enter one or more valid DNS addresses."
+msgstr ""
+
+msgid "Enter a valid IPv4 CIDR, for example 192.168.10.0/24."
+msgstr ""
+
+msgid "Obfuscation parameters must be unsigned integers."
+msgstr ""
+
+msgid "Server tunnel IPv4 address."
+msgstr ""
+
+msgid "Enter a valid IPv4 address."
+msgstr ""
+
+msgid "Generated from the server private key (read-only)."
+msgstr ""
+
+msgid "Regenerate server key?"
+msgstr ""
+
+msgid "All clients must import a new configuration after the server key changes. Continue?"
+msgstr ""
+
+msgid "Generate"
+msgstr ""
+
+msgid "Server key regenerated."
 msgstr ""

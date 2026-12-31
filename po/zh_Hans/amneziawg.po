@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.4.2\n"
+"Project-Id-Version: luci-app-amneziawg 1.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -984,3 +984,72 @@ msgstr "隧道列表"
 
 msgid "Config list"
 msgstr "配置列表"
+
+msgid "Basic settings"
+msgstr "基本设置"
+
+msgid "Server"
+msgstr "服务端"
+
+msgid "Save settings"
+msgstr "保存设置"
+
+msgid "Settings saved."
+msgstr "设置已保存。"
+
+msgid "LAN subnet"
+msgstr "LAN 网段"
+
+msgid "UDP port the server listens on (1-65535)."
+msgstr "服务端监听的 UDP 端口（1-65535）。"
+
+msgid "Tunnel MTU (576-9000)."
+msgstr "隧道 MTU（576-9000）。"
+
+msgid "Public domain or IPv4 address clients use to connect."
+msgstr "客户端连接使用的公网域名或 IPv4 地址。"
+
+msgid "Comma-separated DNS servers pushed to clients."
+msgstr "推送给客户端的 DNS 服务器，多个用逗号分隔。"
+
+msgid "IPv4 CIDR reachable in split mode."
+msgstr "分流模式下可访问的 IPv4 CIDR 网段。"
+
+msgid "Listen port must be between 1 and 65535."
+msgstr "监听端口必须在 1 到 65535 之间。"
+
+msgid "MTU must be between 576 and 9000."
+msgstr "MTU 必须在 576 到 9000 之间。"
+
+msgid "Enter the public domain or IPv4 address clients use to connect."
+msgstr "请输入客户端连接使用的公网域名或 IPv4 地址。"
+
+msgid "Enter one or more valid DNS addresses."
+msgstr "请输入一个或多个有效的 DNS 地址。"
+
+msgid "Enter a valid IPv4 CIDR, for example 192.168.10.0/24."
+msgstr "请输入有效的 IPv4 CIDR，例如 192.168.10.0/24。"
+
+msgid "Obfuscation parameters must be unsigned integers."
+msgstr "混淆参数必须是非负整数。"
+
+msgid "Server tunnel IPv4 address."
+msgstr "服务端隧道的 IPv4 地址。"
+
+msgid "Enter a valid IPv4 address."
+msgstr "请输入有效的 IPv4 地址。"
+
+msgid "Generated from the server private key (read-only)."
+msgstr "由服务端私钥生成（只读）。"
+
+msgid "Regenerate server key?"
+msgstr "重新生成服务端密钥？"
+
+msgid "All clients must import a new configuration after the server key changes. Continue?"
+msgstr "服务端密钥变更后，所有客户端都需要重新导入新配置。是否继续？"
+
+msgid "Generate"
+msgstr "生成"
+
+msgid "Server key regenerated."
+msgstr "服务端密钥已重新生成。"

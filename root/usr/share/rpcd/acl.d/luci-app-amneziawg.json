@@ -62,6 +62,12 @@
 				"/usr/sbin/awg-manage route *": [
 					"exec"
 				],
+				"/usr/sbin/awg-manage settings *": [
+					"exec"
+				],
+				"/usr/sbin/awg-manage keygen": [
+					"exec"
+				],
 				"/usr/sbin/awg-manage apply": [
 					"exec"
 				],

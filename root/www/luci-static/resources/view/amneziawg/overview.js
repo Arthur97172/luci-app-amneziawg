@@ -257,9 +257,9 @@ return view.extend({
 		/* ---------------- service details card ---------------- */
 
 		var addrValue = E('code', { 'class': 'awg-code awg-break' }, '—');
-		var portValue = E('span', {}, '—');
-		var mtuValue = E('span', {}, '—');
 		var tunnelsValue = E('span', {}, '—');
+		var endpointValue = E('span', { 'class': 'awg-break' }, '—');
+		var lanValue = E('code', { 'class': 'awg-code awg-break' }, '—');
 
 		function detailItem(label, valueEl) {
 			return E('div', { 'class': 'awg-detail-item' }, [
@@ -272,8 +272,8 @@ return view.extend({
 			E('h3', {}, [ base.icon('server'), ' ', _('Service details') ]),
 			E('div', { 'class': 'awg-detail-grid' }, [
 				detailItem(_('Address'), addrValue),
-				detailItem(_('Listen port'), portValue),
-				detailItem(_('MTU'), mtuValue),
+				detailItem(_('Endpoint'), endpointValue),
+				detailItem(_('LAN subnet'), lanValue),
 				detailItem(_('Client tunnels'), tunnelsValue)
 			])
 		]);
@@ -338,8 +338,10 @@ return view.extend({
 
 		function paintDetails(st) {
 			addrValue.textContent = st.addr || '—';
-			portValue.textContent = (st.port || '—') + ' / UDP';
-			mtuValue.textContent = st.mtu || '—';
+			endpointValue.textContent = st.endpoint_host
+				? st.endpoint_host + (st.port ? ':' + st.port : '')
+				: '—';
+			lanValue.textContent = st.lan_cidr || '—';
 		}
 
 		/* ---------------- resources ---------------- */
