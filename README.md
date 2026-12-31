@@ -4,11 +4,11 @@
 
 一个面向 OpenWrt / LuCI 的 AmneziaWG 管理插件：把服务端设备管理与客户端配置、隧道管理合并到同一个界面中。既可以在路由器上运行 AmneziaWG 服务端，为手机 / 笔记本生成配置和二维码，也可以保存纯 AmneziaWG 配置文件，并为网络接口应用配置、查看握手与流量状态。前端使用 LuCI JavaScript 编写，后端由 Shell 脚本（`awg-manage`）与 LuCI 的 UCI / network 接口组成，不依赖 Python，也不依赖外部服务。
 
-插件入口位于 **服务 → AmneziaWG**（`admin/services/amneziawg`），包含「概览」「设备」「配置」「隧道」四个页面。
+插件入口位于 **服务 → AmneziaWG**（`admin/services/amneziawg`），包含「概览」「设备」「配置」「隧道」「安装部署」五个页面。
 
 > 本插件不包含 AmneziaWG 工具与用户态 / 内核实现。服务端模式需要 `amneziawg-tools`、`amneziawg-go` 以及 `qrencode`；客户端隧道模式需要 `luci-proto-amneziawg` 与 `amneziawg-tools`。请通过 opkg / apk 安装对应依赖。
 >
-> 适用于 OpenWrt 的 `amneziawg-tools` 静态 musl 构建由 [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 自动发布，可直接在「概览 → 核心操作」在线更新。
+> 适用于 OpenWrt 的 `amneziawg-tools` 静态 musl 构建由 [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 自动发布，可直接在「安装部署 → 工具版本 / 核心版本」在线更新。
 
 ## 安装
 
@@ -65,12 +65,20 @@ apk del luci-app-amneziawg        # OpenWrt 25.12+
 
 ### 概览
 
-- 服务端状态：运行状态、核心版本（显示已安装的 `amneziawg-tools` 版本号）、接口地址、监听端口、MTU、服务端公钥、混淆参数（Jc / Jmin / Jmax / S1 / S2 / H1–H4）以及设备数。
-- 状态头部在手机窄屏下折叠为一行，点按展开；宽屏下始终显示全部信息。
-- 服务控制：使用「启动服务」「停止服务」「重启服务」按钮直接控制服务端。
-- 核心操作：位于服务控制下方，用于更新 `amneziawg-tools`。支持「更新核心」「强制更新」从 [amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 的 Release 下载对应架构的静态二进制，校验 `SHA256SUMS`、架构和版本后原子替换 `/usr/bin/awg`、`/usr/bin/amneziawg_watchdog` 与 `/lib/netifd/proto/amneziawg.sh`，并保留上一版本备份；也可以「上传核心」安装本地 `awg` ELF 二进制或 `.tar.gz` 压缩包，可选填 SHA-256 校验。更新日志可倒序查看，任务在后台运行且同一时间只允许一个任务。
-- 同时显示已保存配置数量和客户端隧道运行情况，并提供前往「设备」「配置」「隧道」页面的快捷入口。
-- 页面每 5 秒自动刷新状态。
+- 顶部状态栏：显示 AmneziaWG 运行状态与运行时长，缺失核心时给出安装提示和跳转按钮。
+- 服务控制：类似 Tailscale 的电源按钮与重启按钮，启动 / 停止 / 重启后都会再次核对实际服务状态，失败时给出提示。
+- 四卡信息区：同一行显示服务控制、AmneziaWG 版本（工具版本、核心版本 amneziawg-go、LuCI 插件版本，点击进入「安装部署」）、AmneziaWG CPU 与 AmneziaWG 内存（环形图，CPU 为 amneziawg-go 进程实时占用，内存为进程常驻内存 RSS）。
+- AmneziaWG 流量：当前下载 / 上传速率、本次运行累计流量，以及最近 90 秒速率的双折线图，支持鼠标或触摸悬停查看任意时间点。
+- 服务端详情：接口地址、监听端口、MTU、服务端公钥、混淆参数、设备数、客户端隧道与已保存配置数；手机窄屏自动折叠。
+- 快捷入口：前往「设备」「配置」「隧道」「安装部署」页面。
+- 页面每 3 秒自动刷新状态，每 10 秒刷新隧道与配置数量。
+
+### 安装部署
+
+- 工具版本：安装或更新 `amneziawg-tools`（`awg` 命令）。「更新工具」「强制更新」从 [amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 的 Release 下载对应架构的静态二进制，校验 `SHA256SUMS`、架构和版本后原子替换 `/usr/bin/awg`、`/usr/bin/amneziawg_watchdog` 与 `/lib/netifd/proto/amneziawg.sh`，并保留上一版本备份；也可以「上传工具」安装本地 `awg` ELF 二进制或 `.tar.gz` 压缩包，可选填 SHA-256 校验。
+- 核心版本：安装或更新 `amneziawg-go`。从 [amneziawg-go-build](https://github.com/Arthur97172/amneziawg-go-build) 的 Release 下载对应架构的压缩包，校验 `SHA256SUMS` 后替换 `/usr/bin/amneziawg-go` 并保留上一版本备份；如果服务原本正在运行，安装完成后会自动重启服务并等待接口恢复。也支持上传本地 `amneziawg-go` 二进制或 `.tar.gz` 压缩包。
+- LuCI 更新：显示已安装版本、最新版本与项目地址，支持「检查更新」「安装更新」从 GitHub Release 下载并安装当前包管理器对应的插件与中文语言包；已安装版本高于最新发布时不会自动降级。
+- 更新任务在后台运行且同一时间只允许一个任务，更新日志可倒序查看。
 
 ### 设备
 
@@ -153,13 +161,17 @@ luci-app-amneziawg/
 │   ├── lib/upgrade/keep.d/luci-app-amneziawg     # 升级保留配置
 │   ├── usr/sbin/awg-manage                       # 服务端管理后端
 │   ├── usr/sbin/awg-run                          # 用户态守护进程
-│   ├── usr/share/amneziawg/tools-update.sh       # amneziawg-tools 核心更新/上传安装脚本
+│   ├── usr/share/amneziawg/tools-update.sh       # amneziawg-tools 工具更新/上传安装脚本
+│   ├── usr/share/amneziawg/go-update.sh          # amneziawg-go 核心更新/上传安装脚本
+│   ├── usr/libexec/amneziawg-luci-update         # LuCI 插件自更新脚本
+│   ├── usr/libexec/amneziawg-luci-update-status  # LuCI 插件自更新状态查询
 │   ├── usr/share/luci/menu.d/luci-app-amneziawg.json
 │   ├── usr/share/rpcd/acl.d/luci-app-amneziawg.json
-│   ├── usr/share/rpcd/ucode/luci.amneziawg_tools # 核心更新 rpcd/ucode 后端
+│   ├── usr/share/rpcd/ucode/luci.amneziawg_tools # 工具/核心/LuCI 更新 rpcd/ucode 后端
 │   ├── usr/share/nftables.d/chain-*/.../awg.nft  # 服务端防火墙规则片段
 │   └── www/luci-static/resources/view/amneziawg/
-│       ├── overview.js                           # 概览：状态、服务控制、核心操作、快捷入口
+│       ├── overview.js                           # 概览：顶栏、服务控制、版本、CPU/内存、流量、详情
+│       ├── install.js                            # 安装部署：工具版本、核心版本、LuCI 更新
 │       ├── devices.js                            # 设备：添加、启停、删除、配置与二维码
 │       ├── configs.js                            # 配置：保存、编辑、应用纯配置
 │       ├── tunnels.js                            # 隧道：创建、启停、删除、应用配置
@@ -179,7 +191,7 @@ luci-app-amneziawg/
 
 - 运行时：`luci-base`、`luci-proto-amneziawg`、`amneziawg-tools`、`qrencode`。
 - 服务端模式还需要用户态或内核实现（例如 `amneziawg-go`）。
-- 核心在线更新需要 `flock`、`tar`、`sha256sum`、`jsonfilter`，以及 `uclient-fetch` 或 `curl` 之一。
+- 在线更新（工具、核心、LuCI 插件）需要 `flock`、`tar`、`sha256sum`、`jsonfilter`，以及 `uclient-fetch` 或 `curl` 之一。
 - 系统自带：BusyBox 的 `awk`、`sed`、`ip`、`base64` 等基础命令。
 - 可选：`luci-theme-bootstrap`、`luci-theme-material`、`luci-theme-argon` 等主题。
 

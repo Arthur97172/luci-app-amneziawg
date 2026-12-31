@@ -4,11 +4,11 @@
 
 A LuCI plugin for OpenWrt that merges AmneziaWG server device management with client config and tunnel management in one interface. Run an AmneziaWG server on the router and generate configs / QR codes for phones and laptops, or store plain AmneziaWG config files, apply them to network interfaces and watch handshakes and traffic. The frontend is written in LuCI JavaScript; the backend is a Shell script (`awg-manage`) plus LuCI's UCI / network interfaces. No Python and no external services are required.
 
-The entry lives under **Services → AmneziaWG** (`admin/services/amneziawg`) with four pages: **Overview**, **Devices**, **Configs** and **Tunnels**.
+The entry lives under **Services → AmneziaWG** (`admin/services/amneziawg`) with five pages: **Overview**, **Devices**, **Configs**, **Tunnels** and **Install & Deploy**.
 
 > The plugin does not bundle AmneziaWG tools or the userspace / kernel implementation. Server mode needs `amneziawg-tools`, `amneziawg-go` and `qrencode`; client tunnel mode needs `luci-proto-amneziawg` and `amneziawg-tools`. Install the required packages with opkg / apk.
 >
-> Static musl builds of `amneziawg-tools` for OpenWrt are published automatically by [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) and can be updated online from **Overview → Core operations**.
+> Static musl builds of `amneziawg-tools` for OpenWrt are published automatically by [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) and can be updated online from **Install & Deploy → Tools version / Core version**.
 
 ## Installation
 
@@ -65,12 +65,20 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 
 ### Overview
 
-- Server status: service state, core version (the installed `amneziawg-tools` version), interface address, listen port, MTU, server public key, obfuscation parameters (Jc / Jmin / Jmax / S1 / S2 / H1–H4) and device count.
-- On phones the status header folds into one line and expands on tap; on wider screens every row is always visible.
-- Service control: **Start service**, **Stop service** and **Restart service** control the server directly.
-- Core operations: located below service control and used to update `amneziawg-tools`. **Update core** / **Force update** download the static binary for the device architecture from [amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) releases, verify `SHA256SUMS`, architecture and version, then atomically replace `/usr/bin/awg`, `/usr/bin/amneziawg_watchdog` and `/lib/netifd/proto/amneziawg.sh` while keeping a backup of the previous version. **Upload core** installs a local `awg` ELF binary or `.tar.gz` archive with an optional SHA-256 check. The log can be reversed, tasks run in the background and only one core task runs at a time.
-- Shows the number of stored configs and client tunnel state, with quick links to the **Devices**, **Configs** and **Tunnels** pages.
-- Status refreshes automatically every 5 seconds.
+- Top bar: AmneziaWG running state and uptime, with an installation hint and jump button when core components are missing.
+- Service control: Tailscale-style power and restart buttons; after starting / stopping / restarting the real service state is verified again and failures are reported.
+- Four cards in one row: service control, AmneziaWG version (Tools version, Core version amneziawg-go, LuCI plugin; click to open Install & Deploy), AmneziaWG CPU and AmneziaWG memory (ring charts; CPU is live usage of the amneziawg-go process, memory is its resident set size).
+- AmneziaWG traffic: current download / upload rates, totals since this run, and a 90-second dual line chart with mouse or touch hover for any point.
+- Server details: interface address, listen port, MTU, server public key, obfuscation parameters, device count, client tunnels and stored configs; folds automatically on narrow phone screens.
+- Quick links to **Devices**, **Configs**, **Tunnels** and **Install & Deploy**.
+- Status refreshes every 3 seconds; tunnel and config counts refresh every 10 seconds.
+
+### Install & Deploy
+
+- Tools version: install or update `amneziawg-tools` (the `awg` command). **Update tools** / **Force update** download the static binary for the device architecture from [amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) releases, verify `SHA256SUMS`, architecture and version, then atomically replace `/usr/bin/awg`, `/usr/bin/amneziawg_watchdog` and `/lib/netifd/proto/amneziawg.sh` while keeping a backup of the previous version. **Upload tools** installs a local `awg` ELF binary or `.tar.gz` archive with an optional SHA-256 check.
+- Core version: install or update `amneziawg-go`. Downloads the archive for the device architecture from [Arthur97172/amneziawg-go-build](https://github.com/Arthur97172/amneziawg-go-build) releases, verifies `SHA256SUMS`, replaces `/usr/bin/amneziawg-go` and keeps a backup of the previous version; if the service was running it restarts the service and waits for the interface to recover. Local `amneziawg-go` binaries or `.tar.gz` archives can also be uploaded.
+- LuCI update: shows installed version, latest version and project URL, and provides **Check update** / **Install update** to download and install the plugin and Chinese language pack for the current package manager from GitHub releases. It will not downgrade automatically when the installed version is newer than the latest release.
+- Update tasks run in the background with one task at a time; the log can be reversed.
 
 ### Devices
 
@@ -153,13 +161,17 @@ luci-app-amneziawg/
 │   ├── lib/upgrade/keep.d/luci-app-amneziawg     # keep config across upgrades
 │   ├── usr/sbin/awg-manage                       # server management backend
 │   ├── usr/sbin/awg-run                          # userspace daemon wrapper
-│   ├── usr/share/amneziawg/tools-update.sh       # amneziawg-tools core update/upload installer
+│   ├── usr/share/amneziawg/tools-update.sh       # amneziawg-tools update/upload installer
+│   ├── usr/share/amneziawg/go-update.sh          # amneziawg-go update/upload installer
+│   ├── usr/libexec/amneziawg-luci-update         # LuCI plugin self-update script
+│   ├── usr/libexec/amneziawg-luci-update-status  # LuCI plugin self-update status
 │   ├── usr/share/luci/menu.d/luci-app-amneziawg.json
 │   ├── usr/share/rpcd/acl.d/luci-app-amneziawg.json
-│   ├── usr/share/rpcd/ucode/luci.amneziawg_tools # core update rpcd/ucode backend
+│   ├── usr/share/rpcd/ucode/luci.amneziawg_tools # tools/core/LuCI update rpcd/ucode backend
 │   ├── usr/share/nftables.d/chain-*/.../awg.nft  # server firewall rule snippets
 │   └── www/luci-static/resources/view/amneziawg/
-│       ├── overview.js                           # overview: status, service control, core operations, links
+│       ├── overview.js                           # overview: top bar, service control, versions, CPU/memory, traffic, details
+│       ├── install.js                            # install & deploy: tools, core, LuCI update
 │       ├── devices.js                            # devices: add, toggle, delete, config + QR
 │       ├── configs.js                            # configs: store, edit, apply plain configs
 │       ├── tunnels.js                            # tunnels: create, start/stop, delete, apply
@@ -179,7 +191,7 @@ luci-app-amneziawg/
 
 - Runtime: `luci-base`, `luci-proto-amneziawg`, `amneziawg-tools`, `qrencode`.
 - Server mode additionally needs a userspace or kernel implementation (for example `amneziawg-go`).
-- Online core updates need `flock`, `tar`, `sha256sum`, `jsonfilter` and either `uclient-fetch` or `curl`.
+- Online updates (tools, core, LuCI plugin) need `flock`, `tar`, `sha256sum`, `jsonfilter` and either `uclient-fetch` or `curl`.
 - System tools: BusyBox `awk`, `sed`, `ip`, `base64`, etc.
 - Optional: themes such as `luci-theme-bootstrap`, `luci-theme-material`, `luci-theme-argon`.
 

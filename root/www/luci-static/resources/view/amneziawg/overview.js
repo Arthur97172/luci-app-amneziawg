@@ -4,57 +4,33 @@
 'require uci';
 'require poll';
 'require rpc';
-'require request';
 'require ui';
 'require view/amneziawg/base as base';
 
 /*
- * Overview: server status, service control, core operations, plus a compact
- * summary of stored client configs and network tunnels.
+ * Overview: AmneziaWG service status and control, version information,
+ * process resources and traffic, plus server details and quick links.
  */
 
-var callCoreUpdate = rpc.declare({
-	object: 'luci.amneziawg_tools',
-	method: 'getCoreUpdate',
-	expect: { '': {} },
-	reject: true
-});
-
-var callStartCoreUpdate = rpc.declare({
-	object: 'luci.amneziawg_tools',
-	method: 'startCoreUpdate',
-	params: [ 'force' ],
-	expect: { '': {} },
-	reject: true
-});
-
-var callPrepareCoreUpload = rpc.declare({
-	object: 'luci.amneziawg_tools',
-	method: 'prepareCoreUpload',
-	expect: { '': {} },
-	reject: true
-});
-
-var callStartCoreUpload = rpc.declare({
-	object: 'luci.amneziawg_tools',
-	method: 'startCoreUpload',
-	params: [ 'token', 'sha256' ],
-	expect: { '': {} },
-	reject: true
-});
-
-var callCancelCoreUpload = rpc.declare({
-	object: 'luci.amneziawg_tools',
-	method: 'cancelCoreUpload',
-	params: [ 'token' ],
-	reject: true
-});
+var TRAFFIC_POINTS = 31;
 
 function statusRow(label, value) {
 	return E('div', { 'class': 'awg-status-row' }, [
 		E('span', { 'class': 'awg-status-label' }, label),
 		E('div', { 'class': 'awg-status-value' }, [ value ])
 	]);
+}
+
+function ringBox(id, color) {
+	var box = E('div', { 'class': 'awg-ring-box', 'id': id + 'RingBox' });
+	box.innerHTML =
+		'<svg width="132" height="132" viewBox="0 0 120 120" class="awg-ring" aria-hidden="true">' +
+			'<circle cx="60" cy="60" r="52" class="awg-ring-bg"/>' +
+			'<circle id="' + id + 'Ring" cx="60" cy="60" r="52" class="awg-ring-fg" stroke="' + color + '"/>' +
+			'<text x="60" y="58" id="' + id + 'Pct">—</text>' +
+			'<text x="60" y="78" class="awg-ring-sub" id="' + id + 'Abs">—</text>' +
+		'</svg>';
+	return box;
 }
 
 return view.extend({
@@ -69,9 +45,203 @@ return view.extend({
 	},
 
 	render: function(data) {
-		var self = this;
-		var stateBadge = E('span', { 'class': 'awg-badge awg-badge--neutral' }, _('Collecting data...'));
-		var toolsBadge = E('span', { 'class': 'awg-badge awg-badge--neutral' }, _('Collecting data...'));
+		/* ---------------- top bar ---------------- */
+
+		var topBadgeDot = E('span', { 'class': 'awg-dot awg-dot--off' });
+		var topBadgeText = E('span', {}, _('Collecting data...'));
+		var topBadge = E('span', { 'class': 'awg-badge awg-topbar-badge awg-badge--neutral' }, [ topBadgeDot, topBadgeText ]);
+
+		var topbar = E('div', { 'class': 'awg-topbar awg-glass' }, [
+			E('div', { 'class': 'awg-logo' }, base.icon('logo')),
+			E('div', { 'class': 'awg-topbar-title-wrap' }, [
+				E('div', { 'class': 'awg-topbar-title' }, 'AmneziaWG'),
+				E('div', { 'class': 'awg-topbar-sub' }, _('WireGuard VPN server and tunnels'))
+			]),
+			E('span', { 'class': 'awg-spacer' }),
+			topBadge
+		]);
+
+		/* ---------------- missing core banner ---------------- */
+
+		var bannerDetail = E('span', { 'class': 'awg-banner-text' }, '');
+		var installPageURL = L.url('admin/services/amneziawg/install');
+		function goInstall() { window.location.href = installPageURL; }
+
+		var coreBanner = E('div', { 'class': 'awg-card awg-glass awg-core-banner', 'style': 'display:none' }, [
+			E('b', {}, [ base.icon('warn'), ' ', _('Core missing') ]),
+			bannerDetail,
+			E('button', {
+				'class': 'btn cbi-button cbi-button-apply', 'type': 'button',
+				'click': goInstall
+			}, _('Click to install core'))
+		]);
+
+		/* ---------------- service control card ---------------- */
+
+		var runState = E('div', { 'class': 'awg-stat-v awg-run-state' }, '● ' + _('Collecting data...'));
+		var runSub = E('div', { 'class': 'awg-stat-s awg-run-sub' }, '');
+		var transitionText = E('span', {}, '');
+		var runTransition = E('div', { 'class': 'awg-run-transition' }, [
+			E('span', { 'class': 'awg-spinner' }),
+			transitionText
+		]);
+
+		var powerBtn = E('button', {
+			'class': 'awg-power-btn awg-breathing', 'type': 'button',
+			'aria-pressed': 'false', 'title': _('Start service'), 'aria-label': _('Start service')
+		}, base.icon('power'));
+		var restartBtn = E('button', {
+			'class': 'awg-iconbtn awg-restart-btn', 'type': 'button',
+			'title': _('Restart service'), 'aria-label': _('Restart service')
+		}, base.icon('refresh'));
+
+		var serviceCard = E('section', { 'class': 'awg-card awg-glass awg-service-card' }, [
+			E('div', { 'class': 'awg-service-head' }, [
+				E('h3', {}, [ base.icon('power'), ' ', _('Service control') ]),
+				runState
+			]),
+			E('div', { 'class': 'awg-service-controls-tail' }, [ powerBtn, restartBtn ]),
+			runSub,
+			runTransition
+		]);
+
+		/* ---------------- version card ---------------- */
+
+		var toolsVer = E('b', {}, '—');
+		var coreVer = E('b', {}, '—');
+		var luciVer = E('b', {}, base.pluginVersion);
+
+		function verRow(label, valueEl) {
+			return E('div', { 'class': 'awg-ver-row' }, [
+				E('span', {}, label),
+				valueEl
+			]);
+		}
+
+		var verCard = E('section', {
+			'class': 'awg-card awg-glass awg-ver-card',
+			'role': 'button', 'tabindex': '0',
+			'title': _('Manage installations'),
+			'click': goInstall,
+			'keydown': function(ev) {
+				if (ev.key === 'Enter' || ev.key === ' ') {
+					ev.preventDefault();
+					goInstall();
+				}
+			}
+		}, [
+			E('h3', {}, [ base.icon('download'), ' ', _('AmneziaWG version') ]),
+			E('div', { 'class': 'awg-ver-list' }, [
+				verRow(_('Tools version'), toolsVer),
+				verRow(_('Core version'), coreVer),
+				verRow(_('LuCI plugin'), luciVer)
+			])
+		]);
+
+		/* ---------------- CPU / memory cards ---------------- */
+
+		var cpuRingBox = ringBox('awgCpu', '#4cc2ff');
+		var memRingBox = ringBox('awgMem', '#7b61ff');
+
+		var cpuCard = E('section', { 'class': 'awg-card awg-glass awg-res-card' }, [
+			E('h3', {}, [ base.icon('cpu'), ' ', _('AmneziaWG CPU') ]),
+			cpuRingBox,
+			E('div', { 'class': 'awg-res-hint' }, _('amneziawg-go process'))
+		]);
+
+		var memCard = E('section', { 'class': 'awg-card awg-glass awg-res-card' }, [
+			E('h3', {}, [ base.icon('memory'), ' ', _('AmneziaWG memory') ]),
+			memRingBox,
+			E('div', { 'class': 'awg-res-hint' }, _('Resident memory (RSS)'))
+		]);
+
+		/* ---------------- traffic card ---------------- */
+
+		var rateDownNum = E('b', {}, '0');
+		var rateDownUnit = E('span', {}, 'B/s');
+		var rateUpNum = E('b', {}, '0');
+		var rateUpUnit = E('span', {}, 'B/s');
+		var totalDown = E('b', {}, '—');
+		var totalUp = E('b', {}, '—');
+
+		function trafficMetric(label, dir, numEl, unitEl) {
+			return E('div', { 'class': 'awg-traffic-metric' }, [
+				E('div', { 'class': 'awg-traffic-metric-label' }, [
+					E('i', { 'class': 'awg-swd awg-traffic-' + dir + '-bg' }), label
+				]),
+				E('div', { 'class': 'awg-traffic-metric-value' }, unitEl ? [ numEl, unitEl ] : [ numEl ])
+			]);
+		}
+
+		var trafficMetrics = E('div', { 'class': 'awg-traffic-metrics' }, [
+			E('div', { 'class': 'awg-traffic-group' }, [
+				E('div', { 'class': 'awg-traffic-group-title' }, _('Current rates')),
+				E('div', { 'class': 'awg-traffic-group-grid' }, [
+					trafficMetric(_('Download'), 'down', rateDownNum, rateDownUnit),
+					trafficMetric(_('Upload'), 'up', rateUpNum, rateUpUnit)
+				])
+			]),
+			E('div', { 'class': 'awg-traffic-group' }, [
+				E('div', { 'class': 'awg-traffic-group-title' }, _('Total since this run')),
+				E('div', { 'class': 'awg-traffic-group-grid' }, [
+					trafficMetric(_('Download'), 'down', totalDown),
+					trafficMetric(_('Upload'), 'up', totalUp)
+				])
+			])
+		]);
+
+		var yAxis = E('div', { 'class': 'awg-traffic-y-axis', 'aria-hidden': 'true' }, [
+			E('span', { 'style': 'top:6.25%' }, '—'),
+			E('span', { 'style': 'top:28.90625%' }, '—'),
+			E('span', { 'style': 'top:51.5625%' }, '—'),
+			E('span', { 'style': 'top:74.21875%' }, '—'),
+			E('span', { 'style': 'top:96.875%' }, '—')
+		]);
+
+		var plot = E('div', { 'class': 'awg-traffic-plot' });
+		plot.innerHTML =
+			'<svg id="awgTrafficChart" class="awg-traffic-mini-chart" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">' +
+				'<g class="awg-traffic-mini-grid">' +
+					'<line x1="0" y1="10" x2="600" y2="10"/><line x1="0" y1="46.25" x2="600" y2="46.25"/>' +
+					'<line x1="0" y1="82.5" x2="600" y2="82.5"/><line x1="0" y1="118.75" x2="600" y2="118.75"/>' +
+					'<line x1="0" y1="155" x2="600" y2="155"/>' +
+					'<line x1="0" y1="10" x2="0" y2="155"/><line x1="200" y1="10" x2="200" y2="155"/>' +
+					'<line x1="400" y1="10" x2="400" y2="155"/><line x1="600" y1="10" x2="600" y2="155"/>' +
+				'</g>' +
+				'<path id="awgDownLine" class="awg-tline awg-traffic-down-line"/>' +
+				'<path id="awgUpLine" class="awg-tline awg-traffic-up-line"/>' +
+				'<circle id="awgDownHead" class="awg-traffic-mini-head awg-traffic-down-fill" r="4"/>' +
+				'<circle id="awgUpHead" class="awg-traffic-mini-head awg-traffic-up-fill" r="4"/>' +
+			'</svg>' +
+			'<div class="awg-traffic-hover-guide" id="awgTrafficGuide" hidden aria-hidden="true"></div>' +
+			'<div class="awg-traffic-hover-dot awg-traffic-hover-down" id="awgTrafficHoverDown" hidden aria-hidden="true"></div>' +
+			'<div class="awg-traffic-hover-dot awg-traffic-hover-up" id="awgTrafficHoverUp" hidden aria-hidden="true"></div>' +
+			'<div class="awg-traffic-tooltip" id="awgTrafficTip" hidden></div>';
+
+		var xAxis = E('div', { 'class': 'awg-traffic-x-axis', 'aria-hidden': 'true' }, [
+			E('span', { 'style': 'left:0' }, '-90s'),
+			E('span', { 'style': 'left:33.333%' }, '-60s'),
+			E('span', { 'style': 'left:66.667%' }, '-30s'),
+			E('span', { 'style': 'left:100%' }, _('Now'))
+		]);
+
+		var trafficCard = E('section', { 'class': 'awg-card awg-glass awg-traffic-card' }, [
+			E('h3', {}, [ base.icon('activity'), ' ', _('AmneziaWG traffic') ]),
+			trafficMetrics,
+			E('div', { 'class': 'awg-traffic-chart-wrap' }, [ yAxis, plot, xAxis ])
+		]);
+
+		var downLine = plot.querySelector('#awgDownLine');
+		var upLine = plot.querySelector('#awgUpLine');
+		var downHead = plot.querySelector('#awgDownHead');
+		var upHead = plot.querySelector('#awgUpHead');
+		var hoverGuide = plot.querySelector('#awgTrafficGuide');
+		var hoverDown = plot.querySelector('#awgTrafficHoverDown');
+		var hoverUp = plot.querySelector('#awgTrafficHoverUp');
+		var hoverTip = plot.querySelector('#awgTrafficTip');
+
+		/* ---------------- server details card ---------------- */
+
 		var addrValue = E('code', { 'class': 'awg-code' }, '—');
 		var portValue = E('span', {}, '—');
 		var mtuValue = E('span', {}, '—');
@@ -81,55 +251,134 @@ return view.extend({
 		var tunnelsValue = E('span', {}, '—');
 		var configsValue = E('span', {}, '—');
 
-		var summary = E('summary', { 'class': 'awg-status-summary' }, [
-			E('span', { 'class': 'awg-status-caption' }, _('Server status')),
-			E('span', { 'class': 'awg-status-actions' }, stateBadge),
-			E('span', { 'class': 'awg-status-chevron', 'aria-hidden': 'true' }, '')
+		var detailsEl = E('details', { 'class': 'awg-status-details', 'open': 'open' }, [
+			E('summary', { 'class': 'awg-status-summary' }, [
+				E('span', { 'class': 'awg-status-caption' }, _('Server details')),
+				E('span', { 'class': 'awg-status-chevron', 'aria-hidden': 'true' }, '')
+			]),
+			E('div', { 'class': 'awg-status-rows' }, [
+				statusRow(_('Address'), addrValue),
+				statusRow(_('Listen port'), portValue),
+				statusRow(_('MTU'), mtuValue),
+				statusRow(_('Server public key'), pubValue),
+				statusRow(_('Obfuscation'), obfsValue),
+				statusRow(_('Devices'), devicesValue),
+				statusRow(_('Client tunnels'), tunnelsValue),
+				statusRow(_('Stored configs'), configsValue)
+			])
 		]);
 
-		var rows = E('div', { 'class': 'awg-status-rows' }, [
-			statusRow(_('Service status'), stateBadge),
-			statusRow(_('Core version'), toolsBadge),
-			statusRow(_('Address'), addrValue),
-			statusRow(_('Listen port'), portValue),
-			statusRow(_('MTU'), mtuValue),
-			statusRow(_('Server public key'), pubValue),
-			statusRow(_('Obfuscation'), obfsValue),
-			statusRow(_('Devices'), devicesValue),
-			statusRow(_('Client tunnels'), tunnelsValue),
-			statusRow(_('Stored configs'), configsValue)
-		]);
-
-		var details = E('details', { 'class': 'awg-status-details', 'open': 'open' }, [ summary, rows ]);
-		var statusCard = E('div', { 'class': 'cbi-section awg-status-card' }, [ details ]);
+		var detailsCard = E('section', { 'class': 'awg-card awg-glass awg-details-card' }, [ detailsEl ]);
 
 		var narrow = window.matchMedia ? window.matchMedia('(max-width: 600px)') : null;
 		function syncCollapsed() {
 			if (!narrow)
 				return;
 			if (narrow.matches)
-				details.removeAttribute('open');
+				detailsEl.removeAttribute('open');
 			else
-				details.setAttribute('open', 'open');
+				detailsEl.setAttribute('open', 'open');
 		}
 		syncCollapsed();
 		if (narrow && narrow.addEventListener)
 			narrow.addEventListener('change', syncCollapsed);
 
-		function updateServer(stText) {
-			var st = base.kv(stText);
+		/* ---------------- quick links ---------------- */
+
+		var navCard = E('section', { 'class': 'awg-card awg-glass awg-links-card' }, [
+			E('h3', {}, [ base.icon('link'), ' ', _('Quick links') ]),
+			E('div', { 'class': 'awg-link-grid' }, [
+				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/devices') }, [
+					E('strong', {}, _('Devices')),
+					E('span', {}, _('Add, disable, remove and show VPN configs and QR codes.'))
+				]),
+				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/configs') }, [
+					E('strong', {}, _('Configs')),
+					E('span', {}, _('Store and edit plain AmneziaWG config files.'))
+				]),
+				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/tunnels') }, [
+					E('strong', {}, _('Tunnels')),
+					E('span', {}, _('Create network interfaces and apply stored configs.'))
+				]),
+				E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/install') }, [
+					E('strong', {}, _('Install & Deploy')),
+					E('span', {}, _('Install and update amneziawg-tools, amneziawg-go and the LuCI plugin.'))
+				])
+			])
+		]);
+
+		/* ---------------- state and painting ---------------- */
+
+		var currentSt = {};
+		var serviceBusy = false;
+
+		function paintTopbar(st) {
 			var up = st.state === 'up';
-			stateBadge.textContent = up ? _('Running') : _('Stopped');
-			stateBadge.className = 'awg-badge ' + (up ? 'awg-badge--ok' : 'awg-badge--bad');
-			if (st.tools === '1') {
-				toolsBadge.textContent = st.tools_version || _('Installed');
-				toolsBadge.title = st.tools_version && st.tools_version !== 'unknown' ? 'amneziawg-tools ' + st.tools_version : '';
-				toolsBadge.className = 'awg-badge awg-badge--ok';
+			topBadge.className = 'awg-badge awg-topbar-badge ' + (up ? 'awg-badge--ok' : 'awg-badge--bad');
+			topBadgeDot.className = 'awg-dot ' + (up ? 'awg-dot--ok' : 'awg-dot--off');
+			if (up) {
+				var sec = parseInt(st.runtime_uptime, 10) || 0;
+				topBadgeText.textContent = _('Running') + (sec > 0 ? ' ' + base.formatClock(sec) : '');
 			} else {
-				toolsBadge.textContent = _('Not installed');
-				toolsBadge.title = '';
-				toolsBadge.className = 'awg-badge awg-badge--warn';
+				topBadgeText.textContent = _('Not running');
 			}
+		}
+
+		function paintPowerButton(up, waiting) {
+			powerBtn.setAttribute('aria-pressed', up ? 'true' : 'false');
+			powerBtn.classList.remove('is-enabled', 'is-disabled', 'is-waiting');
+			powerBtn.classList.add(waiting ? 'is-waiting' : (up ? 'is-enabled' : 'is-disabled'));
+			var label = waiting ? (up ? _('Starting service') : _('Stopping service')) : (up ? _('Stop service') : _('Start service'));
+			powerBtn.title = label;
+			powerBtn.setAttribute('aria-label', label);
+		}
+
+		function paintService(st) {
+			if (serviceBusy)
+				return;
+			var ready = st.tools === '1' && st.runtime === '1';
+			var up = st.state === 'up';
+			runState.textContent = '● ' + (up ? _('Running') : _('Not running'));
+			runState.style.color = up ? 'var(--awg-ok)' : 'var(--awg-muted)';
+			runSub.style.color = ready ? '' : 'var(--awg-warn)';
+			if (!ready) {
+				runSub.textContent = _('amneziawg-go or amneziawg-tools is missing');
+			} else if (up) {
+				var parts = [];
+				if (st.addr) parts.push(st.addr);
+				if (parseInt(st.runtime_uptime, 10) > 0)
+					parts.push(_('Uptime') + ' ' + base.formatClock(st.runtime_uptime));
+				if (st.peers != null)
+					parts.push(_('%d devices').format(parseInt(st.peers, 10) || 0));
+				runSub.textContent = parts.join(' · ');
+			} else {
+				runSub.textContent = _('Service is stopped');
+			}
+			paintPowerButton(up, false);
+			powerBtn.disabled = !up && !ready;
+			restartBtn.disabled = !ready;
+		}
+
+		function paintVersion(st) {
+			var tOk = st.tools === '1';
+			var gOk = st.runtime === '1';
+			toolsVer.textContent = tOk ? (st.tools_version || _('Installed')) : _('Not installed');
+			toolsVer.className = tOk ? '' : 'awg-ver-missing';
+			toolsVer.title = tOk && st.tools_version ? 'amneziawg-tools ' + st.tools_version : '';
+			coreVer.textContent = gOk ? (st.runtime_version || _('Installed')) : _('Not installed');
+			coreVer.className = gOk ? '' : 'awg-ver-missing';
+			coreVer.title = gOk && st.runtime_version ? 'amneziawg-go ' + st.runtime_version : '';
+			luciVer.textContent = base.pluginVersion;
+			var missing = [];
+			if (!tOk) missing.push('amneziawg-tools');
+			if (!gOk) missing.push('amneziawg-go');
+			coreBanner.style.display = missing.length ? '' : 'none';
+			bannerDetail.textContent = missing.length
+				? _('Missing: %s. Install them to start the service.').format(missing.join(', '))
+				: '';
+		}
+
+		function paintDetails(st) {
 			addrValue.textContent = st.addr || '—';
 			portValue.textContent = (st.port || '—') + ' / UDP';
 			mtuValue.textContent = st.mtu || '—';
@@ -143,339 +392,357 @@ return view.extend({
 			devicesValue.textContent = st.peers != null ? String(st.peers) : '—';
 		}
 
-		function updateTunnels(tunnels) {
-			var st = base.readStatus();
-			return st.then(function(status) {
-				var upCount = tunnels.filter(function(t) { return status[t['.name']] && status[t['.name']].up; }).length;
-				tunnelsValue.textContent = '%d / %d %s'.format(upCount, tunnels.length, _('up'));
-			});
+		/* ---------------- resources ---------------- */
+
+		var lastCpu = 0;
+		var prevCpuSample = null;
+
+		function coreCount(st) {
+			var n = parseInt(st.cpu_cores, 10);
+			return Number.isFinite(n) && n > 0 ? n : 1;
 		}
 
-		var serverText = data[0];
-		var configs = data[1] || [];
-		updateServer(serverText);
-		configsValue.textContent = String(configs.length);
-		var tunnels = base.getTunnels();
-		updateTunnels(tunnels);
+		function cpuSample(st) {
+			var pid = st.runtime_pid == null ? '' : '' + st.runtime_pid;
+			var proc = Number(st.runtime_proc_ticks);
+			var total = Number(st.cpu_total_ticks);
+			var cores = coreCount(st);
+			if (!pid || st.runtime_proc_ticks === '' || st.runtime_proc_ticks == null)
+				return null;
+			return Number.isFinite(proc) && Number.isFinite(total) && total > 0 && proc >= 0
+				? { pid: pid, proc: proc, total: total, cores: cores }
+				: null;
+		}
 
-		function refresh() {
+		function setRing(box, id, frac, pct, abs, title) {
+			var fg = box.querySelector('#' + id + 'Ring');
+			if (fg)
+				fg.style.strokeDashoffset = (326.7 * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1);
+			var pctEl = box.querySelector('#' + id + 'Pct');
+			if (pctEl)
+				pctEl.textContent = pct;
+			var absEl = box.querySelector('#' + id + 'Abs');
+			if (absEl)
+				absEl.textContent = abs;
+			box.title = title || '';
+		}
+
+		function paintResources(st) {
+			var cores = coreCount(st);
+			var sample = cpuSample(st);
+			if (sample) {
+				if (prevCpuSample && sample.pid === prevCpuSample.pid) {
+					if (sample.total > prevCpuSample.total && sample.proc >= prevCpuSample.proc) {
+						var pct = Math.round((sample.proc - prevCpuSample.proc) * sample.cores * 1000 / (sample.total - prevCpuSample.total)) / 10;
+						if (Number.isFinite(pct))
+							lastCpu = Math.max(0, Math.min(100, pct));
+					} else if (sample.total < prevCpuSample.total || sample.proc < prevCpuSample.proc) {
+						lastCpu = 0;
+					}
+				} else {
+					lastCpu = 0;
+				}
+				prevCpuSample = sample;
+			} else {
+				lastCpu = 0;
+				prevCpuSample = null;
+			}
+			var cpuVal = lastCpu.toFixed(2);
+			setRing(cpuRingBox, 'awgCpu', lastCpu / 100, sample ? lastCpu.toFixed(1) + '%' : '0%',
+				(sample ? cpuVal : '0.00') + ' / ' + _('%d cores').format(cores),
+				sample ? _('amneziawg-go process current CPU usage: %s of one core').format(cpuVal + '%') : _('Unavailable'));
+
+			var mt = parseInt(st.mem_total_kb, 10) || 0;
+			var rss = parseInt(st.runtime_mem_kb, 10) || 0;
+			var memTitle = _('Resident memory (RSS) used by the amneziawg-go process');
+			if (mt > 0 && rss > 0) {
+				setRing(memRingBox, 'awgMem', rss / mt, (Math.max(0, rss / mt) * 100).toFixed(1) + '%',
+					base.bytes(rss * 1024), memTitle);
+			} else if (rss > 0) {
+				setRing(memRingBox, 'awgMem', 0, '—', base.bytes(rss * 1024), memTitle);
+			} else {
+				setRing(memRingBox, 'awgMem', 0, '0%', '0 B', memTitle);
+			}
+		}
+
+		/* ---------------- traffic ---------------- */
+
+		var down = [], up = [];
+		for (var ti = 0; ti < TRAFFIC_POINTS; ti++) {
+			down.push(0);
+			up.push(0);
+		}
+		var prevRx = -1, prevTx = -1, prevSample = 0, prevUp = false;
+		var trafficHoverRatio = null, trafficHoverMax = 4;
+
+		function trafficPath(a, max) {
+			var d = '', n = a.length;
+			for (var j = 0; j < n; j++) {
+				var x = n > 1 ? (j / (n - 1)) * 600 : 0;
+				var y = 155 - (a[j] / max) * 145;
+				d += (j ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+			}
+			return d;
+		}
+
+		function trafficScaleMax(peak) {
+			var max = 4;
+			var target = Math.max(0, Number(peak) || 0) * 1.15;
+			while (max < target)
+				max *= 2;
+			return max;
+		}
+
+		function updateTrafficRate(numEl, unitEl, rate) {
+			var parts = base.formatRate(rate).split(' ');
+			var value = parts[0];
+			var unit = parts.slice(1).join(' ') || 'B/s';
+			if (numEl.textContent !== value)
+				numEl.textContent = value;
+			if (unitEl.textContent !== unit)
+				unitEl.textContent = unit;
+		}
+
+		function hideTrafficHover() {
+			trafficHoverRatio = null;
+			hoverGuide.hidden = true;
+			hoverDown.hidden = true;
+			hoverUp.hidden = true;
+			hoverTip.hidden = true;
+		}
+
+		function renderTrafficHover() {
+			if (trafficHoverRatio == null)
+				return;
+			var rect = plot.getBoundingClientRect();
+			if (!rect.width || !rect.height)
+				return;
+			var n = down.length;
+			var index = n > 1 ? Math.max(0, Math.min(n - 1, Math.round(trafficHoverRatio * (n - 1)))) : 0;
+			var px = n > 1 ? (index / (n - 1)) * rect.width : 0;
+			var max = trafficHoverMax || 4;
+			var yDown = 155 - (down[index] / max) * 145;
+			var yUp = 155 - (up[index] / max) * 145;
+			var topPct = function(y) { return (Math.max(0, Math.min(160, y)) / 160 * 100).toFixed(2) + '%'; };
+			hoverGuide.hidden = false;
+			hoverGuide.style.left = px + 'px';
+			hoverDown.hidden = false;
+			hoverDown.style.left = px + 'px';
+			hoverDown.style.top = topPct(yDown);
+			hoverUp.hidden = false;
+			hoverUp.style.left = px + 'px';
+			hoverUp.style.top = topPct(yUp);
+			var secondsAgo = n > 1 ? Math.round((n - 1 - index) / (n - 1) * 90) : 0;
+			var head = index === n - 1 ? _('Now') : '-' + secondsAgo + 's';
+			var html = '<div class="awg-traffic-tooltip-head">' + head + '</div>' +
+				'<div class="awg-traffic-tooltip-row"><i class="awg-swd awg-traffic-down-bg"></i><span>' + _('Download') + '</span><b>' + base.formatRate(down[index]) + '</b></div>' +
+				'<div class="awg-traffic-tooltip-row"><i class="awg-swd awg-traffic-up-bg"></i><span>' + _('Upload') + '</span><b>' + base.formatRate(up[index]) + '</b></div>';
+			if (hoverTip._html !== html) {
+				hoverTip.innerHTML = html;
+				hoverTip._html = html;
+			}
+			hoverTip.hidden = false;
+			var tipWidth = hoverTip.offsetWidth || 140;
+			var left = px + 12;
+			if (left + tipWidth > rect.width)
+				left = px - tipWidth - 12;
+			hoverTip.style.left = Math.max(0, Math.min(rect.width - tipWidth, left)) + 'px';
+			hoverTip.style.top = '8px';
+		}
+
+		function paintTraffic(st) {
+			var rx = parseInt(st.rx_bytes, 10) || 0;
+			var tx = parseInt(st.tx_bytes, 10) || 0;
+			var isUp = st.state === 'up';
+			var now = Date.now();
+			var elapsed = prevSample ? Math.max(1, (now - prevSample) / 1000) : 3;
+			var vd = 0, vu = 0;
+			if (prevUp && isUp && prevRx >= 0 && prevTx >= 0) {
+				if (rx >= prevRx) vd = (rx - prevRx) / elapsed / 1024;
+				if (tx >= prevTx) vu = (tx - prevTx) / elapsed / 1024;
+			}
+			prevRx = rx;
+			prevTx = tx;
+			prevSample = now;
+			prevUp = isUp;
+			down.push(vd);
+			down.shift();
+			up.push(vu);
+			up.shift();
+
+			updateTrafficRate(rateDownNum, rateDownUnit, vd);
+			updateTrafficRate(rateUpNum, rateUpUnit, vu);
+			totalDown.textContent = base.bytes(rx);
+			totalUp.textContent = base.bytes(tx);
+
+			var peak = 0;
+			for (var i = 0; i < down.length; i++)
+				peak = Math.max(peak, down[i], up[i]);
+			var max = trafficScaleMax(peak);
+			trafficHoverMax = max;
+			var yTicks = [ max, max * 0.75, max * 0.5, max * 0.25, 0 ];
+			var yLabels = yAxis.querySelectorAll('span');
+			for (var yi = 0; yi < yLabels.length && yi < yTicks.length; yi++)
+				yLabels[yi].textContent = base.formatRate(yTicks[yi]);
+
+			downLine.setAttribute('d', trafficPath(down, max));
+			upLine.setAttribute('d', trafficPath(up, max));
+			var last = down.length - 1;
+			downHead.setAttribute('cx', '600');
+			downHead.setAttribute('cy', String(155 - (down[last] / max) * 145));
+			upHead.setAttribute('cx', '600');
+			upHead.setAttribute('cy', String(155 - (up[last] / max) * 145));
+			renderTrafficHover();
+		}
+
+		/* ---------------- overall status ---------------- */
+
+		function paintStatus(st) {
+			currentSt = st || {};
+			paintTopbar(currentSt);
+			paintService(currentSt);
+			paintVersion(currentSt);
+			paintDetails(currentSt);
+			paintResources(currentSt);
+			paintTraffic(currentSt);
+		}
+
+		function refreshStatus() {
+			return base.manage([ 'status' ]).then(function(out) {
+				var st = base.kv(out);
+				if (st.state == null)
+					return null;
+				paintStatus(st);
+				return st;
+			}).catch(function() { return null; });
+		}
+
+		function paintTunnels(status) {
+			var tunnels = base.getTunnels();
+			var upCount = tunnels.filter(function(t) {
+				return status[t['.name']] && status[t['.name']].up;
+			}).length;
+			tunnelsValue.textContent = '%d / %d %s'.format(upCount, tunnels.length, _('up'));
+		}
+
+		function refreshSlow() {
 			return Promise.all([
-				base.manage([ 'status' ]),
 				base.loadConfigs(),
 				L.resolveDefault(uci.load('network'), null)
 			]).then(function(r) {
-				updateServer(r[0]);
-				configsValue.textContent = String((r[1] || []).length);
-				tunnels = base.getTunnels();
-				return updateTunnels(tunnels).then(function() { return r[0]; });
-			}).catch(function() { return ''; });
+				configsValue.textContent = String((r[0] || []).length);
+				return base.readStatus();
+			}).then(function(status) {
+				paintTunnels(status || {});
+			}).catch(function() {});
 		}
 
-		var serviceBusy = false;
-		var startBtn, stopBtn, restartBtn;
+		/* ---------------- service actions ---------------- */
 
-		function setServiceBusy(busy) {
-			serviceBusy = busy;
-			[ startBtn, stopBtn, restartBtn ].forEach(function(btn) {
-				if (btn)
-					btn.disabled = busy;
-			});
-		}
-
-		function serviceAction(cmd, label) {
-			return function() {
-				if (serviceBusy)
-					return Promise.resolve();
-				setServiceBusy(true);
-				return base.manage([ cmd ]).then(function(out) {
-					var res = base.parseResult(out);
+		function serviceAction(cmd, label, wantUp) {
+			if (serviceBusy)
+				return Promise.resolve();
+			serviceBusy = true;
+			transitionText.textContent = cmd === 'restart'
+				? _('Restarting service')
+				: (wantUp ? _('Starting service') : _('Stopping service'));
+			runTransition.classList.add('show', 'awg-breathing');
+			paintPowerButton(wantUp, true);
+			powerBtn.disabled = true;
+			restartBtn.disabled = true;
+			if (cmd === 'restart')
+				restartBtn.classList.add('is-spinning');
+			return base.manage([ cmd ]).then(function(out) {
+				var res = base.parseResult(out);
+				return refreshStatus().then(function(st) {
 					if (!res.ok) {
-						base.notify(res.message || base.fromError(res.code), 'danger');
-						return refresh();
+						base.notify(res.message || base.messageForCode(res.code), 'danger');
+						return;
 					}
-					return refresh().then(function(stText) {
-						if (!stText) {
-							base.notify(_('The service status could not be verified.'), 'danger');
-							return;
-						}
-						var st = base.kv(stText);
-						var up = st.state === 'up';
-						var wantUp = cmd !== 'stop';
-						if (up === wantUp)
-							base.notify(label, 'info');
-						else if (wantUp)
-							base.notify(_('The service failed to start. Check the system log.'), 'danger');
-						else
-							base.notify(_('The service still appears to be running.'), 'danger');
-					});
-				}).then(function() { setServiceBusy(false); },
-					function() { setServiceBusy(false); });
-			};
-		}
-
-		startBtn = E('button', {
-			'class': 'btn cbi-button cbi-button-positive', 'type': 'button',
-			'click': serviceAction('start', _('Service started.'))
-		}, _('Start service'));
-		stopBtn = E('button', {
-			'class': 'btn cbi-button cbi-button-neutral', 'type': 'button',
-			'click': serviceAction('stop', _('Service stopped.'))
-		}, _('Stop service'));
-		restartBtn = E('button', {
-			'class': 'btn cbi-button cbi-button-apply', 'type': 'button',
-			'click': serviceAction('restart', _('Service restarted.'))
-		}, _('Restart service'));
-
-		/* ---------------- Core operations (amneziawg-tools) ---------------- */
-
-		var updateButton = E('button', {
-			'class': 'btn cbi-button cbi-button-apply', 'type': 'button'
-		}, _('Update core'));
-		var forceButton = E('button', {
-			'class': 'btn cbi-button', 'type': 'button'
-		}, _('Force update'));
-		var uploadButton = E('button', {
-			'class': 'btn cbi-button', 'type': 'button'
-		}, _('Upload core'));
-		var updateMessage = E('span', { 'class': 'awg-update-message' }, '');
-		var fileInput = E('input', { 'class': 'cbi-input-file', 'type': 'file', 'aria-label': _('Core file') });
-		var fileError = E('p', { 'class': 'awg-field-error', 'role': 'alert' });
-		var digestInput = E('input', {
-			'class': 'cbi-input-text', 'id': 'awg-upload-sha256', 'type': 'text',
-			'autocomplete': 'off', 'autocapitalize': 'none', 'spellcheck': 'false',
-			'aria-describedby': 'awg-upload-sha256-error'
-		});
-		var digestError = E('p', { 'id': 'awg-upload-sha256-error', 'class': 'awg-field-error', 'role': 'alert' });
-		var installButton = E('button', {
-			'class': 'btn cbi-button cbi-button-apply', 'type': 'button'
-		}, _('Upload and install'));
-		var reverseLog = E('input', { 'type': 'checkbox' });
-		var updateLog = E('textarea', {
-			'class': 'cbi-input-textarea awg-update-log', 'rows': 8, 'readonly': 'readonly',
-			'aria-label': _('Core update log'), 'style': 'display:none;'
-		});
-		var logOptions = E('label', { 'class': 'awg-update-options', 'style': 'display:none;' }, [
-			reverseLog, E('span', {}, _('reverse'))
-		]);
-		var lastLog = '';
-		var starting = false;
-		var startError = '';
-		var statusRequest = 0;
-		var activeUpdate = false;
-		var updateFinishedHere = false;
-		var messages = {
-			current: _('Already up to date'),
-			finished: _('Updated'),
-			failure: _('Update failed')
-		};
-
-		function selectedDigest() {
-			var value = digestInput.value.trim();
-			if (!value)
-				return '';
-			var match = /^(?:sha256:)?([0-9a-f]{64})$/i.exec(value);
-			return match ? match[1].toLowerCase() : null;
-		}
-
-		function updateSelection() {
-			var file = fileInput.files[0];
-			var invalid = file && (file.size === 0 || file.size > 32 * 1024 * 1024);
-			var invalidDigest = selectedDigest() === null;
-			fileError.hidden = !invalid;
-			fileError.textContent = invalid ? _('Choose a non-empty file of up to 32 MiB.') : '';
-			digestError.hidden = !invalidDigest;
-			digestError.textContent = invalidDigest ? _('Enter 64 hexadecimal characters with or without the sha256: prefix.') : '';
-			digestInput.setAttribute('aria-invalid', String(invalidDigest));
-			installButton.disabled = uploadButton.disabled || !file || invalid || invalidDigest;
-		}
-
-		function setBusy(busy) {
-			updateButton.disabled = forceButton.disabled = uploadButton.disabled = !!busy;
-			updateSelection();
-		}
-		setBusy(false);
-
-		function showLog() {
-			updateLog.value = reverseLog.checked ? lastLog.split('\n').reverse().join('\n') : lastLog;
-		}
-		reverseLog.addEventListener('change', showLog);
-
-		function showUpdateStatus(result) {
-			var state = result.state || 'idle';
-			if (state === 'running') {
-				startError = '';
-				activeUpdate = true;
-			} else if (activeUpdate && state !== 'idle') {
-				activeUpdate = false;
-				updateFinishedHere = true;
-				refresh();
-			}
-
-			setBusy(state === 'running');
-			if (state === 'running' || updateFinishedHere) {
-				updateMessage.textContent = messages[state] || '';
-				lastLog = result.log || '';
-				logOptions.style.display = lastLog ? 'inline-flex' : 'none';
-				updateLog.style.display = lastLog ? 'block' : 'none';
-				showLog();
-			} else {
-				updateMessage.textContent = startError;
-				lastLog = '';
-				logOptions.style.display = updateLog.style.display = 'none';
-			}
-		}
-
-		function refreshUpdate() {
-			if (starting)
-				return;
-			var request = ++statusRequest;
-			return callCoreUpdate().then(function(result) {
-				if (request === statusRequest)
-					showUpdateStatus(result);
-			}).catch(function() {
-				if (request === statusRequest)
-					updateMessage.textContent = _('Update status unavailable');
-			});
-		}
-
-		function runUpdate(start, message, failure) {
-			if (updateButton.disabled)
-				return;
-			starting = true;
-			startError = '';
-			statusRequest++;
-			activeUpdate = true;
-			updateFinishedHere = false;
-			setBusy(true);
-			updateMessage.textContent = message;
-			lastLog = '';
-			showLog();
-			updateLog.style.display = logOptions.style.display = 'none';
-			return start().then(function(result) {
-				starting = false;
-				if (!result.started) {
-					if (result.reason !== 'busy')
-						throw new Error();
-					ui.addNotification(null, E('p', {}, _('Another core task is running. This operation did not start. Try again when it finishes.')));
-				}
-				return refreshUpdate();
-			}).catch(function() {
-				starting = false;
-				activeUpdate = false;
-				setBusy(false);
-				startError = failure;
-				updateMessage.textContent = startError;
-			});
-		}
-
-		function startUpdate(force) {
-			return runUpdate(function() { return callStartCoreUpdate(force); }, _('Check...'), _('Unable to start update'));
-		}
-
-		async function uploadCore(file, digest) {
-			var upload = await callPrepareCoreUpload();
-			if (!upload.token || !upload.path)
-				throw new Error();
-
-			var started = false;
-			try {
-				var data = new FormData();
-				data.append('sessionid', rpc.getSessionID());
-				data.append('filename', upload.path);
-				data.append('filedata', file);
-				var response = await request.post(L.env.cgi_base + '/cgi-upload', data, {
-					timeout: 0,
-					progress: function(event) {
-						if (event.lengthComputable && event.total > 0)
-							updateMessage.textContent = _('Uploading core...') + ' ' + Math.floor(event.loaded * 100 / event.total) + '%';
+					if (!st) {
+						base.notify(_('The service status could not be verified.'), 'danger');
+						return;
 					}
+					var up = st.state === 'up';
+					if (up === wantUp)
+						base.notify(label, 'info');
+					else if (wantUp)
+						base.notify(_('The service failed to start. Check the system log.'), 'danger');
+					else
+						base.notify(_('The service still appears to be running.'), 'danger');
 				});
-				var receipt = response.json();
-				if (!response.ok || !receipt || receipt.failure || Number(receipt.size) !== file.size)
-					throw new Error();
-				var result = await callStartCoreUpload(upload.token, digest);
-				started = result.started;
-				return result;
-			} finally {
-				if (!started)
-					await callCancelCoreUpload(upload.token).catch(function() {});
-			}
+			}).catch(function() {
+				base.notify(_('The service status could not be verified.'), 'danger');
+			}).then(function() {
+				serviceBusy = false;
+				runTransition.classList.remove('show', 'awg-breathing');
+				restartBtn.classList.remove('is-spinning');
+				if (currentSt && currentSt.state != null)
+					paintService(currentSt);
+				else
+					refreshStatus();
+			});
 		}
 
-		fileInput.addEventListener('change', updateSelection);
-		digestInput.addEventListener('input', updateSelection);
-		installButton.addEventListener('click', function() {
-			var digest = selectedDigest();
-			if (installButton.disabled || digest === null)
+		powerBtn.addEventListener('click', function() {
+			if (serviceBusy)
 				return;
-			var file = fileInput.files[0];
-			ui.hideModal();
-			fileInput.value = '';
-			return runUpdate(function() { return uploadCore(file, digest); }, _('Uploading core...'), _('Unable to upload or install the core.'));
-		});
-		uploadButton.addEventListener('click', function() {
-			if (uploadButton.disabled)
+			var up = currentSt.state === 'up';
+			var ready = currentSt.tools === '1' && currentSt.runtime === '1';
+			if (!up && !ready) {
+				base.notify(_('Install amneziawg-go and amneziawg-tools first.'), 'warning');
 				return;
-			fileInput.value = '';
-			digestInput.value = '';
-			updateSelection();
-			ui.showModal(_('Upload core'), [
-				E('p', {}, _('Choose an awg binary or the amneziawg-tools .tar.gz package for this device (up to 32 MiB). Use a trusted source.')),
-				fileInput, fileError,
-				E('div', { 'class': 'awg-upload-digest' }, [
-					E('label', { 'for': digestInput.id }, _('File SHA-256 (optional)')),
-					digestInput, digestError
-				]),
-				E('div', { 'class': 'right awg-modal-actions' }, [
-					E('button', { 'class': 'btn cbi-button-neutral', 'type': 'button', 'click': ui.hideModal }, _('Cancel')), installButton
-				])
-			], 'cbi-modal', 'awg-modal');
+			}
+			serviceAction(up ? 'stop' : 'start', up ? _('Service stopped.') : _('Service started.'), !up);
 		});
-		updateButton.addEventListener('click', function() { return startUpdate(false); });
-		forceButton.addEventListener('click', function() { return startUpdate(true); });
-		poll.add(refreshUpdate, 3);
 
-		var navCard = E('section', { 'class': 'cbi-section awg-compact-card' }, [
-			E('h3', {}, _('Quick links')),
-			E('div', { 'class': 'awg-card-content' }, [
-				E('div', { 'class': 'awg-link-grid' }, [
-					E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/devices') }, [
-						E('strong', {}, _('Devices')),
-						E('span', {}, _('Add, disable, remove and show VPN configs and QR codes.'))
-					]),
-					E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/configs') }, [
-						E('strong', {}, _('Configs')),
-						E('span', {}, _('Store and edit plain AmneziaWG config files.'))
-					]),
-					E('a', { 'class': 'awg-link-tile', 'href': L.url('admin/services/amneziawg/tunnels') }, [
-						E('strong', {}, _('Tunnels')),
-						E('span', {}, _('Create network interfaces and apply stored configs.'))
-					])
-				])
-			])
-		]);
+		restartBtn.addEventListener('click', function() {
+			if (serviceBusy)
+				return;
+			if (currentSt.tools !== '1' || currentSt.runtime !== '1') {
+				base.notify(_('Install amneziawg-go and amneziawg-tools first.'), 'warning');
+				return;
+			}
+			serviceAction('restart', _('Service restarted.'), true);
+		});
 
-		poll.add(refresh, 5);
+		/* ---------------- traffic hover ---------------- */
+
+		function onTrafficPointer(ev) {
+			var rect = plot.getBoundingClientRect();
+			if (!rect.width)
+				return;
+			trafficHoverRatio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+			renderTrafficHover();
+		}
+		plot.addEventListener('pointermove', onTrafficPointer);
+		plot.addEventListener('pointerdown', onTrafficPointer);
+		plot.addEventListener('pointerleave', hideTrafficHover);
+		plot.addEventListener('pointercancel', hideTrafficHover);
+
+		/* ---------------- initial state and polling ---------------- */
+
+		configsValue.textContent = String((data[1] || []).length);
+		paintStatus(base.kv(data[0] || ''));
+		paintTunnels(data[3] || {});
+
+		poll.add(refreshStatus, 3);
+		poll.add(refreshSlow, 10);
 
 		return base.pageRoot([
-			statusCard,
-			E('section', { 'class': 'cbi-section awg-compact-card' }, [
-				E('h3', {}, _('Service control')),
-				E('div', { 'class': 'awg-card-content' }, [
-					E('div', { 'class': 'awg-service-controls' }, [ startBtn, stopBtn, restartBtn ])
+			E('div', { 'class': 'awg-shell' }, [
+				E('div', { 'class': 'awg-wrap' }, [
+					topbar,
+					E('main', { 'class': 'awg-main' }, [
+						coreBanner,
+						E('div', { 'class': 'awg-grid awg-g4' }, [ serviceCard, verCard, cpuCard, memCard ]),
+						trafficCard,
+						detailsCard,
+						navCard
+					]),
+					base.versionFooter()
 				])
-			]),
-			E('section', { 'class': 'cbi-section awg-compact-card awg-ops-card' }, [
-				E('h3', {}, _('Core operations')),
-				E('div', { 'class': 'awg-card-content' }, [
-					E('div', { 'class': 'awg-toolbar awg-service-controls' }, [ updateButton, forceButton, uploadButton ]),
-					updateMessage,
-					logOptions,
-					updateLog
-				])
-			]),
-			navCard,
-			base.versionFooter()
+			])
 		]);
 	},
 

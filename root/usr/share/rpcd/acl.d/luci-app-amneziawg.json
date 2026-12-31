@@ -30,7 +30,11 @@
 					"dump"
 				],
 				"luci.amneziawg_tools": [
-					"getCoreUpdate"
+					"getCoreUpdate",
+					"getGoUpdate",
+					"getLuciVersion",
+					"checkLuciUpdate",
+					"getLuciUpdateStatus"
 				]
 			},
 			"uci": [
@@ -82,6 +86,9 @@
 				],
 				"/var/run/amneziawg-tools-uploads/[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]/payload": [
 					"write"
+				],
+				"/var/run/amneziawg-go-uploads/[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]/payload": [
+					"write"
 				]
 			},
 			"ubus": {
@@ -96,7 +103,12 @@
 					"startCoreUpdate",
 					"prepareCoreUpload",
 					"startCoreUpload",
-					"cancelCoreUpload"
+					"cancelCoreUpload",
+					"startGoUpdate",
+					"prepareGoUpload",
+					"startGoUpload",
+					"cancelGoUpload",
+					"startLuciUpdate"
 				]
 			},
 			"uci": [

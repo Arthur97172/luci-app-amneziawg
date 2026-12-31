@@ -8,8 +8,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-amneziawg
-PKG_VERSION:=1.0.0
-PKG_RELEASE:=3
+PKG_VERSION:=1.1.0
+PKG_RELEASE:=1
 
 PKG_LICENSE:=GPL-3.0-only
 PKG_LICENSE_FILES:=LICENSE
@@ -64,6 +64,9 @@ define Package/luci-app-amneziawg/install
 		$(1)/usr/sbin/awg-run \
 		$(1)/usr/sbin/awg-manage \
 		$(1)/usr/share/amneziawg/tools-update.sh \
+		$(1)/usr/share/amneziawg/go-update.sh \
+		$(1)/usr/libexec/amneziawg-luci-update \
+		$(1)/usr/libexec/amneziawg-luci-update-status \
 		$(1)/usr/share/rpcd/ucode/luci.amneziawg_tools
 	sh $(CURDIR)/scripts/stamp-release.sh \
 		$(1)/www/luci-static/resources/view/amneziawg/base.js \
@@ -83,7 +86,9 @@ define Package/luci-app-amneziawg/postinst
 mkdir -p /etc/amneziawg/configs
 chmod 700 /etc/amneziawg /etc/amneziawg/configs
 chmod 0755 /etc/init.d/amneziawg /usr/sbin/awg-run /usr/sbin/awg-manage \
-	/usr/share/amneziawg/tools-update.sh /usr/share/rpcd/ucode/luci.amneziawg_tools
+	/usr/share/amneziawg/tools-update.sh /usr/share/amneziawg/go-update.sh \
+	/usr/libexec/amneziawg-luci-update /usr/libexec/amneziawg-luci-update-status \
+	/usr/share/rpcd/ucode/luci.amneziawg_tools
 
 uci -q batch <<-EOF >/dev/null 2>&1
 	delete ucitrack.@amneziawg[-1]

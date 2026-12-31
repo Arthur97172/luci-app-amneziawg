@@ -4,21 +4,51 @@
 import { stat, lstat, readfile, writefile, unlink, lsdir, mkdir, rmdir, rename, open, popen, basename } from 'fs';
 import { timer } from 'uloop';
 
-const uploadRoot = '/var/run/amneziawg-tools-uploads';
-const statePath = '/var/run/amneziawg-tools-update.state';
-const lockPath = '/var/lock/amneziawg-tools-update.lock';
-const logPath = '/tmp/amneziawg-tools_update.log';
 const maxUpload = 32 * 1024 * 1024;
+
+const coreDefs = {
+	tools: {
+		script: '/usr/share/amneziawg/tools-update.sh',
+		statePath: '/var/run/amneziawg-tools-update.state',
+		lockPath: '/var/lock/amneziawg-tools-update.lock',
+		logPath: '/tmp/amneziawg-tools_update.log',
+		uploadRoot: '/var/run/amneziawg-tools-uploads'
+	},
+	go: {
+		script: '/usr/share/amneziawg/go-update.sh',
+		statePath: '/var/run/amneziawg-go-update.state',
+		lockPath: '/var/lock/amneziawg-go-update.lock',
+		logPath: '/tmp/amneziawg-go_update.log',
+		uploadRoot: '/var/run/amneziawg-go-uploads'
+	}
+};
+
+const luciUpdateScript = '/usr/libexec/amneziawg-luci-update';
+const luciStatusScript = '/usr/libexec/amneziawg-luci-update-status';
 
 function shellQuote(value) {
 	return "'" + replace(value, /'/g, "'\\''") + "'";
 }
 
-function coreUpdateState() {
-	if (!stat(statePath))
+function parseKV(out, key) {
+	const kv = {};
+	let lines = split(out || '', '\n');
+	for (let raw in lines) {
+		let line = trim(raw);
+		if (line == (key || 'OK'))
+			kv._flag = true;
+		let m = match(line, /^([A-Za-z0-9_]+)=(.*)$/);
+		if (m)
+			kv[m[1]] = m[2];
+	}
+	return kv;
+}
+
+function coreUpdateState(def) {
+	if (!stat(def.statePath))
 		return 'idle';
-	const proc = popen('/usr/bin/flock -s -n -E 2 ' + shellQuote(lockPath) +
-		' /bin/cat ' + shellQuote(statePath), 'r');
+	const proc = popen('/usr/bin/flock -s -n -E 2 ' + shellQuote(def.lockPath) +
+		' /bin/cat ' + shellQuote(def.statePath), 'r');
 	if (!proc)
 		die('Unable to read core update state');
 	const state = trim(proc.read('all') || '');
@@ -30,8 +60,8 @@ function coreUpdateState() {
 	return !state || state == 'running' ? 'failure' : state;
 }
 
-function startCoreTask(action, id, sha256) {
-	const args = ['/bin/sh', '/usr/share/amneziawg/tools-update.sh', '--background', action];
+function startCoreTask(def, action, id, sha256) {
+	const args = ['/bin/sh', def.script, '--background', action];
 	if (id != null)
 		push(args, id);
 	if (sha256)
@@ -55,17 +85,17 @@ function clearUpload(dir) {
 	return rmdir(dir);
 }
 
-function sweepUploads() {
-	const root = lstat(uploadRoot);
-	if (root?.type != 'directory' || root.uid != 0 || root.mode != 0o700)
+function sweepUploads(root) {
+	const info = lstat(root);
+	if (info?.type != 'directory' || info.uid != 0 || info.mode != 0o700)
 		return;
 	const cutoff = time() - 600;
-	for (let name in (lsdir(uploadRoot) || [])) {
+	for (let name in (lsdir(root) || [])) {
 		if (!match(name, /^(ready\.)?[A-Za-z0-9]{6}$/))
 			continue;
-		const path = uploadRoot + '/' + name;
-		const info = lstat(path);
-		if (info?.type != 'directory' || info.uid != 0 || info.mtime >= cutoff)
+		const path = root + '/' + name;
+		const st = lstat(path);
+		if (st?.type != 'directory' || st.uid != 0 || st.mtime >= cutoff)
 			continue;
 		const handle = open(path, 'r');
 		if (handle) {
@@ -78,15 +108,16 @@ function sweepUploads() {
 
 timer(60000, function() {
 	this.set(60000);
-	sweepUploads();
+	for (let name in [ 'tools', 'go' ])
+		sweepUploads(coreDefs[name].uploadRoot);
 });
 
-function prepareCoreUpload(request) {
-	mkdir(uploadRoot, 0o700);
-	const root = lstat(uploadRoot);
+function prepareCoreUpload(def, request) {
+	mkdir(def.uploadRoot, 0o700);
+	const root = lstat(def.uploadRoot);
 	if (root?.type != 'directory' || root.uid != 0 || root.mode != 0o700)
 		return {};
-	const proc = popen('mktemp -d ' + shellQuote(uploadRoot + '/XXXXXX'), 'r');
+	const proc = popen('mktemp -d ' + shellQuote(def.uploadRoot + '/XXXXXX'), 'r');
 	if (!proc)
 		return {};
 	const dir = trim(proc.read('all') || '');
@@ -99,63 +130,188 @@ function prepareCoreUpload(request) {
 	return { token: basename(dir), path: dir + '/payload' };
 }
 
-function ownedUpload(request) {
+function ownedUpload(def, request) {
 	const token = request.args.token;
 	if (!match(token || '', /^[A-Za-z0-9]{6}$/))
 		return null;
-	const path = uploadRoot + '/' + token;
+	const path = def.uploadRoot + '/' + token;
 	if (lstat(path)?.type != 'directory' ||
 	    readfile(path + '/.session', 64) != (request.args.ubus_rpc_session || 'local'))
 		return null;
 	return path;
 }
 
+function getCoreUpdate(def) {
+	return {
+		state: coreUpdateState(def),
+		log: readfile(def.logPath, 131072) || ''
+	};
+}
+
+function startCoreUpdate(def, request) {
+	return startCoreTask(def, request.args.force ? 'force' : 'update');
+}
+
+function prepareUpload(def, request) {
+	return prepareCoreUpload(def, request);
+}
+
+function startCoreUpload(def, request) {
+	const dir = ownedUpload(def, request);
+	if (!dir)
+		return { started: false, reason: 'invalid_upload' };
+	const digest = lc(trim(request.args.sha256 || ''));
+	const sha256 = match(digest, /^(sha256:)?([0-9a-f]{64})$/);
+	if (digest && !sha256)
+		return { started: false, reason: 'invalid_sha256' };
+	const file = lstat(dir + '/payload');
+	if (file?.type != 'file' || file.size < 1 || file.size > maxUpload)
+		return { started: false, reason: 'invalid_upload' };
+	const ready = def.uploadRoot + '/ready.' + request.args.token;
+	if (lstat(ready) || !rename(dir, ready))
+		return { started: false, reason: 'error' };
+	unlink(ready + '/.session');
+	const result = startCoreTask(def, 'upload', request.args.token, sha256?.[2]);
+	if (!result.started)
+		clearUpload(ready);
+	return result;
+}
+
+function cancelUpload(def, request) {
+	const dir = ownedUpload(def, request);
+	return { cancelled: dir ? !!clearUpload(dir) : false };
+}
+
+/* ---------------- LuCI plugin self-update ---------------- */
+
+function runLuciScript(script, args) {
+	let cmd = script;
+	for (let a in (args || []))
+		cmd += ' ' + shellQuote(a);
+	const proc = popen(cmd, 'r');
+	if (!proc)
+		return { rc: 1, out: '' };
+	const out = proc.read('all') || '';
+	const rc = proc.close();
+	return { rc, out };
+}
+
+function luciVersion() {
+	const r = runLuciScript(luciUpdateScript, [ 'version' ]);
+	const kv = parseKV(r.out);
+	if (kv.ERROR || r.rc != 0)
+		return { ok: false, error: kv.ERROR || 'exec_failed', detail: kv.DETAIL || '' };
+	return { ok: true, version: kv.VERSION || '', pm: kv.PM || '' };
+}
+
+function luciCheck() {
+	const r = runLuciScript(luciUpdateScript, [ 'check' ]);
+	const kv = parseKV(r.out);
+	if (kv.ERROR || r.rc != 0)
+		return { ok: false, error: kv.ERROR || 'exec_failed', detail: kv.DETAIL || '' };
+	return {
+		ok: true,
+		version: kv.VERSION || '',
+		latest: kv.LATEST || '',
+		pm: kv.PM || '',
+		i18n: kv.I18N == '1'
+	};
+}
+
+function luciInstall(request) {
+	let action = request.args.action || 'install';
+	if (action != 'install' && action != 'reinstall')
+		return { ok: false, started: false, error: 'invalid_action' };
+	const current = trim(request.args.current || '');
+	if (!match(current, /^[vV]?[0-9]+\.[0-9]+\.[0-9]+(-r?[0-9]+)?$/))
+		return { ok: false, started: false, error: 'invalid_version' };
+	const allow = request.args.allow_downgrade ? '1' : '0';
+	const r = runLuciScript(luciUpdateScript, [ action == 'reinstall' ? 'reinstall-bg' : 'install-bg', current, allow ]);
+	const kv = parseKV(r.out);
+	if (kv.ERROR || r.rc != 0)
+		return { ok: false, started: false, error: kv.ERROR || 'exec_failed', detail: kv.DETAIL || '', latest: kv.LATEST || '' };
+	return { ok: true, started: true };
+}
+
+function luciStatus() {
+	const r = runLuciScript(luciStatusScript, []);
+	const kv = parseKV(r.out, 'PENDING');
+	if (kv._flag && !kv.STATE)
+		return { state: 'running', ok: false };
+	if (kv.STATE == 'running')
+		return { state: 'running', ok: false };
+	if (kv.ERROR) {
+		if (kv.ERROR == 'worker_lost')
+			return { state: 'idle', ok: false };
+		return {
+			state: 'error',
+			ok: false,
+			error: kv.ERROR,
+			detail: kv.DETAIL || '',
+			latest: kv.LATEST || ''
+		};
+	}
+	if (kv._flag || (!kv.ERROR && r.rc == 0 && kv.VERSION != null)) {
+		return {
+			state: 'finished',
+			ok: true,
+			version: kv.VERSION || '',
+			latest: kv.LATEST || '',
+			pm: kv.PM || '',
+			i18n: kv.I18N == '1'
+		};
+	}
+	return { state: 'error', ok: false, error: 'exec_failed' };
+}
+
 return {
 	'luci.amneziawg_tools': {
 		getCoreUpdate: {
 			call: function() {
-				return {
-					state: coreUpdateState(),
-					log: readfile(logPath, 131072) || ''
-				};
+				return getCoreUpdate(coreDefs.tools);
 			}
 		},
 		startCoreUpdate: {
 			args: { force: false },
 			call: function(request) {
-				return startCoreTask(request.args.force ? 'force' : 'update');
+				return startCoreUpdate(coreDefs.tools, request);
 			}
 		},
-		prepareCoreUpload: { call: prepareCoreUpload },
+		prepareCoreUpload: { call: function(request) { return prepareUpload(coreDefs.tools, request); } },
 		startCoreUpload: {
 			args: { token: '', sha256: '' },
-			call: function(request) {
-				const dir = ownedUpload(request);
-				if (!dir)
-					return { started: false, reason: 'invalid_upload' };
-				const digest = lc(trim(request.args.sha256 || ''));
-				const sha256 = match(digest, /^(sha256:)?([0-9a-f]{64})$/);
-				if (digest && !sha256)
-					return { started: false, reason: 'invalid_sha256' };
-				const file = lstat(dir + '/payload');
-				if (file?.type != 'file' || file.size < 1 || file.size > maxUpload)
-					return { started: false, reason: 'invalid_upload' };
-				const ready = uploadRoot + '/ready.' + request.args.token;
-				if (lstat(ready) || !rename(dir, ready))
-					return { started: false, reason: 'error' };
-				unlink(ready + '/.session');
-				const result = startCoreTask('upload', request.args.token, sha256?.[2]);
-				if (!result.started)
-					clearUpload(ready);
-				return result;
-			}
+			call: function(request) { return startCoreUpload(coreDefs.tools, request); }
 		},
 		cancelCoreUpload: {
 			args: { token: '' },
-			call: function(request) {
-				const dir = ownedUpload(request);
-				return { cancelled: dir ? !!clearUpload(dir) : false };
+			call: function(request) { return cancelUpload(coreDefs.tools, request); }
+		},
+		getGoUpdate: {
+			call: function() {
+				return getCoreUpdate(coreDefs.go);
 			}
-		}
+		},
+		startGoUpdate: {
+			args: { force: false },
+			call: function(request) {
+				return startCoreUpdate(coreDefs.go, request);
+			}
+		},
+		prepareGoUpload: { call: function(request) { return prepareUpload(coreDefs.go, request); } },
+		startGoUpload: {
+			args: { token: '', sha256: '' },
+			call: function(request) { return startCoreUpload(coreDefs.go, request); }
+		},
+		cancelGoUpload: {
+			args: { token: '' },
+			call: function(request) { return cancelUpload(coreDefs.go, request); }
+		},
+		getLuciVersion: { call: luciVersion },
+		checkLuciUpdate: { call: luciCheck },
+		startLuciUpdate: {
+			args: { action: 'install', current: '', allow_downgrade: false },
+			call: function(request) { return luciInstall(request); }
+		},
+		getLuciUpdateStatus: { call: luciStatus }
 	}
 };

@@ -11,7 +11,7 @@
  * dialogs, translation of backend result codes and plain-config parsing.
  */
 
-var pluginVersion = 'v1.0.0-3';
+var pluginVersion = 'v1.1.0-1';
 var repositoryURL = 'https://github.com/Arthur97172/luci-app-amneziawg';
 var CONF_DIR = '/etc/amneziawg/configs';
 
@@ -81,6 +81,60 @@ function bytes(n) {
 	return (n / 1073741824).toFixed(2) + ' GB';
 }
 
+var ICONS = {
+	power: '<path d="M12 2.5v9"/><path d="M7 5.6a8 8 0 1 0 10 0" stroke-width="3.2"/>',
+	refresh: '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
+	download: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>',
+	upload: '<path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M4 5h16"/>',
+	activity: '<path d="M3 12h4l2.5-7 5 14L17 12h4"/>',
+	dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+	link: '<path d="M10 14a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 5.93"/><path d="M14 10a5 5 0 0 0-7.07 0L4.81 12.12a5 5 0 0 0 7.07 7.07L13 18.07"/>',
+	logo: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 7.5l4.5 2.5v4L12 16.5 7.5 14v-4z"/>',
+	package: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+	server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.5M7 16.5h.5"/>',
+	check: '<path d="M20 6L9 17l-5-5"/>',
+	x: '<path d="M6 6l12 12M18 6L6 18"/>',
+	warn: '<path d="M12 3l10 18H2z"/><path d="M12 9v5"/><path d="M12 17.5v.5"/>',
+	info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/>',
+	cpu: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+	memory: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4M11 10v4M15 10v4M19 10v4M6 18v2M10 18v2M14 18v2M18 18v2"/>',
+	external: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+	globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>'
+};
+
+function icon(name) {
+	var el = E('span', { 'class': 'awg-ic', 'aria-hidden': 'true' });
+	el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+		(ICONS[name] || ICONS.info) + '</svg>';
+	return el;
+}
+
+function formatClock(sec) {
+	sec = Math.max(0, parseInt(sec, 10) || 0);
+	var d = Math.floor(sec / 86400),
+	    h = Math.floor((sec % 86400) / 3600),
+	    m = Math.floor((sec % 3600) / 60),
+	    s = sec % 60;
+	if (d > 0)
+		return d + 'd ' + h + 'h ' + m + 'm';
+	if (h > 0)
+		return h + 'h ' + m + 'm ' + s + 's';
+	return m + 'm ' + s + 's';
+}
+
+function formatRate(kb) {
+	kb = Number(kb) || 0;
+	if (!kb)
+		return '0 B/s';
+	if (kb >= 1048576)
+		return (kb / 1048576).toFixed(1).replace(/\.0$/, '') + ' GB/s';
+	if (kb >= 1024)
+		return (kb / 1024).toFixed(2).replace(/\.?0+$/, '') + ' MB/s';
+	if (kb >= 1)
+		return (kb >= 100 ? kb.toFixed(0) : kb.toFixed(1).replace(/\.0$/, '')) + ' KB/s';
+	return Math.round(kb * 1024) + ' B/s';
+}
+
 function ago(ts) {
 	ts = parseInt(ts, 10) || 0;
 	if (!ts)
@@ -106,7 +160,25 @@ var ERROR_MESSAGES = {
 	setconf: 'Failed to apply the server configuration.',
 	no_pubkey: 'The server public key is not available yet.',
 	qrencode: 'qrencode is not installed; the QR code cannot be generated.',
-	exec: 'The management backend could not be executed.'
+	exec: 'The management backend could not be executed.',
+	network: 'Unable to reach GitHub',
+	invalid_release: 'Invalid release information',
+	asset_missing: 'No matching package found in latest release',
+	unsupported_pm: 'Unsupported package manager',
+	busy: 'Update already in progress',
+	no_update: 'Already up to date',
+	invalid_version: 'Invalid version',
+	invalid_action: 'Invalid update action',
+	tmp_failed: 'Unable to create temporary directory',
+	download_failed: 'Download failed',
+	checksum_failed: 'Checksum verification failed',
+	install_failed: 'Package installation failed',
+	downgrade_required: 'The installed version is newer than the latest release.',
+	worker_lost: 'Update process ended unexpectedly',
+	timeout: 'Update timed out',
+	exec_failed: 'Update command failed',
+	invalid_upload: 'Invalid upload',
+	invalid_sha256: 'Invalid SHA-256 digest'
 };
 
 function messageForCode(code) {
@@ -457,6 +529,9 @@ return baseclass.extend({
 	kv: kv,
 	bytes: bytes,
 	ago: ago,
+	icon: icon,
+	formatClock: formatClock,
+	formatRate: formatRate,
 	parseResult: parseResult,
 	messageForCode: messageForCode,
 	notify: notify,

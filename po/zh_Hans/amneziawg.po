@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.0.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
-"POT-Creation-Date: 2026-12-30 00:00+0000\n"
-"PO-Revision-Date: 2026-12-30 00:00+0000\n"
+"POT-Creation-Date: 2026-12-31 00:00+0000\n"
+"PO-Revision-Date: 2026-12-31 00:00+0000\n"
 "Last-Translator: Arthur97172 <Arthur97172@users.noreply.github.com>\n"
 "Language-Team: Simplified Chinese\n"
 "Language: zh_Hans\n"
@@ -537,3 +537,234 @@ msgstr "服务似乎仍在运行。"
 
 msgid "The service status could not be verified."
 msgstr "无法确认服务状态。"
+
+msgid "%d cores"
+msgstr "%d 个核心"
+
+msgid "%d devices"
+msgstr "%d 个设备"
+
+msgid "AmneziaWG CPU"
+msgstr "AmneziaWG CPU"
+
+msgid "AmneziaWG memory"
+msgstr "AmneziaWG 内存"
+
+msgid "AmneziaWG traffic"
+msgstr "AmneziaWG 流量"
+
+msgid "AmneziaWG version"
+msgstr "AmneziaWG 版本"
+
+msgid "Check update"
+msgstr "检查更新"
+
+msgid "Checking for update…"
+msgstr "正在检查更新…"
+
+msgid "Checksum verification failed"
+msgstr "校验和验证失败"
+
+msgid "Choose an amneziawg-go binary or the amneziawg-go .tar.gz package for this device (up to 32 MiB). Use a trusted source."
+msgstr "请选择适用于本设备的 amneziawg-go 二进制文件或 amneziawg-go .tar.gz 包（不超过 32 MiB）。请使用可信来源的文件。"
+
+msgid "Click to install core"
+msgstr "点击安装核心"
+
+msgid "Core missing"
+msgstr "核心缺失"
+
+msgid "Current rates"
+msgstr "当前速率"
+
+msgid "Downgrade and reinstall"
+msgstr "降级并重装"
+
+msgid "Downgrade and reinstall?"
+msgstr "降级并重装？"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Download failed"
+msgstr "下载失败"
+
+msgid "Error: %s"
+msgstr "错误：%s"
+
+msgid "Install & Deploy"
+msgstr "安装部署"
+
+msgid "Install amneziawg-go and amneziawg-tools first."
+msgstr "请先安装 amneziawg-go 和 amneziawg-tools。"
+
+msgid "Install and update amneziawg-tools, amneziawg-go and the LuCI plugin"
+msgstr "安装和更新 amneziawg-tools、amneziawg-go 及 LuCI 插件"
+
+msgid "Install and update amneziawg-tools, amneziawg-go and the LuCI plugin."
+msgstr "安装和更新 amneziawg-tools、amneziawg-go 及 LuCI 插件。"
+
+msgid "Install or update amneziawg-go, the userspace runtime used by the AmneziaWG server."
+msgstr "安装或更新 amneziawg-go（AmneziaWG 服务端使用的用户空间运行核心）。"
+
+msgid "Install or update amneziawg-tools (the awg command) on this device."
+msgstr "在本设备上安装或更新 amneziawg-tools（awg 命令）。"
+
+msgid "Install update"
+msgstr "安装更新"
+
+msgid "Installed version"
+msgstr "已安装版本"
+
+msgid "Installed version is newer than the latest release."
+msgstr "已安装版本高于最新发布版本。"
+
+msgid "Invalid SHA-256 digest"
+msgstr "无效的 SHA-256 摘要"
+
+msgid "Invalid release information"
+msgstr "发布信息无效"
+
+msgid "Invalid update action"
+msgstr "无效的更新操作"
+
+msgid "Invalid upload"
+msgstr "无效的上传"
+
+msgid "Invalid version"
+msgstr "无效的版本"
+
+msgid "Latest version"
+msgstr "最新版本"
+
+msgid "LuCI plugin"
+msgstr "LuCI 插件"
+
+msgid "LuCI update"
+msgstr "LuCI 更新"
+
+msgid "Manage installations"
+msgstr "管理安装"
+
+msgid "Missing: %s. Install them to start the service."
+msgstr "缺少：%s。请安装后启动服务。"
+
+msgid "No matching package found in latest release"
+msgstr "最新发布中未找到匹配的软件包"
+
+msgid "Not running"
+msgstr "未运行"
+
+msgid "Now"
+msgstr "现在"
+
+msgid "Package installation failed"
+msgstr "软件包安装失败"
+
+msgid "Project URL"
+msgstr "项目地址"
+
+msgid "Resident memory (RSS)"
+msgstr "常驻内存（RSS）"
+
+msgid "Resident memory (RSS) used by the amneziawg-go process"
+msgstr "amneziawg-go 进程占用的常驻内存（RSS）"
+
+msgid "Restarting service"
+msgstr "正在重启服务"
+
+msgid "Server details"
+msgstr "服务端详情"
+
+msgid "Service is stopped"
+msgstr "服务已停止"
+
+msgid "Starting service"
+msgstr "正在启动服务"
+
+msgid "Stopping service"
+msgstr "正在停止服务"
+
+msgid "The installed version is newer than the latest release."
+msgstr "已安装版本高于最新发布版本。"
+
+msgid "The installed version is newer than the latest release. Downgrade and reinstall?"
+msgstr "已安装版本高于最新发布版本，是否降级并重装？"
+
+msgid "Tools file"
+msgstr "工具文件"
+
+msgid "Tools update log"
+msgstr "工具更新日志"
+
+msgid "Tools version"
+msgstr "工具版本"
+
+msgid "Total since this run"
+msgstr "本次运行总量"
+
+msgid "Unable to create temporary directory"
+msgstr "无法创建临时目录"
+
+msgid "Unable to reach GitHub"
+msgstr "无法连接到 GitHub"
+
+msgid "Unable to upload or install the tools."
+msgstr "无法上传或安装工具。"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "Unsupported package manager"
+msgstr "不支持的包管理器"
+
+msgid "Update already in progress"
+msgstr "更新已在进行中"
+
+msgid "Update available"
+msgstr "有可用更新"
+
+msgid "Update command failed"
+msgstr "更新命令执行失败"
+
+msgid "Update installed — reloading…"
+msgstr "更新已安装，正在重新加载…"
+
+msgid "Update process ended unexpectedly"
+msgstr "更新进程意外结束"
+
+msgid "Update the LuCI plugin package from the latest GitHub release."
+msgstr "从 GitHub 最新发布更新 LuCI 插件软件包。"
+
+msgid "Update timed out"
+msgstr "更新超时"
+
+msgid "Update tools"
+msgstr "更新工具"
+
+msgid "Updating…"
+msgstr "正在更新…"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "Upload tools"
+msgstr "上传工具"
+
+msgid "Uploading tools..."
+msgstr "正在上传工具…"
+
+msgid "Uptime"
+msgstr "运行时间"
+
+msgid "WireGuard VPN server and tunnels"
+msgstr "WireGuard VPN 服务端与隧道"
+
+msgid "amneziawg-go or amneziawg-tools is missing"
+msgstr "缺少 amneziawg-go 或 amneziawg-tools"
+
+msgid "amneziawg-go process"
+msgstr "amneziawg-go 进程"
+
+msgid "amneziawg-go process current CPU usage: %s of one core"
+msgstr "amneziawg-go 进程当前 CPU 占用：单核 %s"
