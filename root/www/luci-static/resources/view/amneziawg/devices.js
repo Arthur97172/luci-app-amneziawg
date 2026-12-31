@@ -160,10 +160,26 @@ return view.extend({
 			}
 		}, _('Add and generate config'));
 
+		var topbar = E('div', { 'class': 'awg-topbar awg-glass' }, [
+			E('div', { 'class': 'awg-logo' }, base.icon('logo')),
+			E('div', { 'class': 'awg-topbar-title-wrap' }, [
+				E('div', { 'class': 'awg-topbar-title' }, _('Node settings')),
+				E('div', { 'class': 'awg-topbar-sub' }, _('Manage server devices and their client configurations'))
+			]),
+			E('span', { 'class': 'awg-spacer' }),
+			E('span', { 'class': 'awg-badge awg-badge--info' }, base.pluginVersion)
+		]);
+
 		L.dom.content(this.root, base.pageRoot([
-			E('section', { 'class': 'cbi-section awg-compact-card' }, [
-				E('h3', {}, _('Add device')),
-				E('div', { 'class': 'awg-card-content' }, [
+			E('div', { 'class': 'awg-shell' }, [
+				E('div', { 'class': 'awg-wrap' }, [
+					topbar,
+					E('main', { 'class': 'awg-main' }, [
+			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
+				E('div', { 'class': 'awg-install-head' }, [
+					E('h3', {}, [ base.icon('server'), ' ', _('Add device') ])
+				]),
+				E('div', { 'class': 'awg-card-block' }, [
 					E('div', { 'class': 'cbi-value' }, [
 						E('label', { 'class': 'cbi-value-title' }, _('Device name')),
 						E('div', { 'class': 'cbi-value-field' }, [
@@ -183,9 +199,11 @@ return view.extend({
 					E('div', { 'class': 'awg-form-actions' }, [ addBtn ])
 				])
 			]),
-			E('section', { 'class': 'cbi-section awg-compact-card' }, [
-				E('h3', {}, _('Devices')),
-				E('div', { 'class': 'awg-card-content awg-table-wrap' }, [
+			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
+				E('div', { 'class': 'awg-install-head' }, [
+					E('h3', {}, [ base.icon('server'), ' ', _('Devices') ])
+				]),
+				E('div', { 'class': 'awg-card-block awg-table-wrap' }, [
 					table,
 					E('div', { 'class': 'awg-toolbar awg-table-toolbar' }, [
 						E('button', {
@@ -195,8 +213,11 @@ return view.extend({
 						E('span', { 'class': 'awg-muted' }, up ? _('The server is running.') : _('The server is stopped.'))
 					])
 				])
-			]),
-			base.versionFooter()
+			])
+					]),
+					base.versionFooter()
+				])
+			])
 		]));
 	},
 

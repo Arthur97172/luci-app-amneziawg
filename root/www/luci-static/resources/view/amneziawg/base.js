@@ -11,7 +11,7 @@
  * dialogs, translation of backend result codes and plain-config parsing.
  */
 
-var pluginVersion = 'v1.2.0-1';
+var pluginVersion = 'v1.2.1-1';
 var repositoryURL = 'https://github.com/Arthur97172/luci-app-amneziawg';
 var CONF_DIR = '/etc/amneziawg/configs';
 
@@ -251,19 +251,34 @@ function fromError(err) {
 	return err && err.message ? err.message : String(err);
 }
 
-function cssLink() {
-	return E('link', {
+function ensureCss() {
+	if (document.querySelector('link[data-awg-css]'))
+		return;
+	var link = E('link', {
 		'rel': 'stylesheet',
 		'href': L.resource('view/amneziawg/compact.css')
 	});
+	link.setAttribute('data-awg-css', '1');
+	(document.head || document.documentElement).appendChild(link);
 }
 
 function pageRoot(children) {
 	theme.start();
+	ensureCss();
 	var tabmenu = document.getElementById('tabmenu');
-	if (tabmenu)
+	if (tabmenu) {
 		tabmenu.classList.add('awg-tabmenu');
-	return E('div', { 'class': 'awg-page' }, [ cssLink() ].concat(children));
+		var tabs = tabmenu.querySelector('.tabs');
+		if (tabs) {
+			tabs.style.width = '100%';
+			tabs.style.maxWidth = '1000px';
+			tabs.style.marginLeft = 'auto';
+			tabs.style.marginRight = 'auto';
+			tabs.style.justifyContent = (window.matchMedia && window.matchMedia('(max-width: 600px)').matches)
+				? 'flex-start' : 'center';
+		}
+	}
+	return E('div', { 'class': 'awg-page' }, children);
 }
 
 function versionFooter() {

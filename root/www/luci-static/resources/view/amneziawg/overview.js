@@ -143,14 +143,12 @@ return view.extend({
 
 		var cpuCard = E('section', { 'class': 'awg-card awg-glass awg-res-card' }, [
 			E('h3', {}, [ base.icon('cpu'), ' ', _('AmneziaWG CPU') ]),
-			cpuRingBox,
-			E('div', { 'class': 'awg-res-hint' }, _('amneziawg-go process'))
+			cpuRingBox
 		]);
 
 		var memCard = E('section', { 'class': 'awg-card awg-glass awg-res-card' }, [
 			E('h3', {}, [ base.icon('memory'), ' ', _('AmneziaWG memory') ]),
-			memRingBox,
-			E('div', { 'class': 'awg-res-hint' }, _('Resident memory (RSS)'))
+			memRingBox
 		]);
 
 		/* ---------------- traffic card ---------------- */

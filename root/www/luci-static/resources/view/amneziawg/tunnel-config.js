@@ -186,11 +186,27 @@ return view.extend({
 			E('tbody', {}, configRows)
 		]);
 
+		var topbar = E('div', { 'class': 'awg-topbar awg-glass' }, [
+			E('div', { 'class': 'awg-logo' }, base.icon('logo')),
+			E('div', { 'class': 'awg-topbar-title-wrap' }, [
+				E('div', { 'class': 'awg-topbar-title' }, _('Tunnel config')),
+				E('div', { 'class': 'awg-topbar-sub' }, _('Manage AmneziaWG tunnels and stored configs'))
+			]),
+			E('span', { 'class': 'awg-spacer' }),
+			E('span', { 'class': 'awg-badge awg-badge--info' }, base.pluginVersion)
+		]);
+
 		L.dom.content(this.root, base.pageRoot([
-			E('section', { 'class': 'cbi-section awg-compact-card' }, [
-				E('h3', {}, _('Tunnels')),
-				E('div', { 'class': 'awg-card-content' }, [
-					E('p', { 'class': 'awg-muted' },
+			E('div', { 'class': 'awg-shell' }, [
+				E('div', { 'class': 'awg-wrap' }, [
+					topbar,
+					E('main', { 'class': 'awg-main' }, [
+			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
+				E('div', { 'class': 'awg-install-head' }, [
+					E('h3', {}, [ base.icon('link'), ' ', _('Tunnels') ])
+				]),
+				E('div', { 'class': 'awg-card-block' }, [
+					E('p', { 'class': 'awg-card-desc' },
 						_('Each tunnel is a network interface using the amneziawg protocol. Stored configs can be applied to any tunnel.')),
 					E('div', { 'class': 'awg-table-wrap' }, [ tunnelTable ]),
 					E('div', { 'class': 'awg-toolbar awg-table-toolbar' }, [
@@ -205,10 +221,12 @@ return view.extend({
 					])
 				])
 			]),
-			E('section', { 'class': 'cbi-section awg-compact-card' }, [
-				E('h3', {}, _('Stored configs')),
-				E('div', { 'class': 'awg-card-content' }, [
-					E('p', { 'class': 'awg-muted' },
+			E('section', { 'class': 'awg-card awg-glass awg-install-card' }, [
+				E('div', { 'class': 'awg-install-head' }, [
+					E('h3', {}, [ base.icon('package'), ' ', _('Stored configs') ])
+				]),
+				E('div', { 'class': 'awg-card-block' }, [
+					E('p', { 'class': 'awg-card-desc' },
 						_('Plain AmneziaWG configs are kept in %s. Apply them to tunnels on this page.').format(base.CONF_DIR)),
 					E('div', { 'class': 'awg-table-wrap' }, [ configTable ]),
 					E('div', { 'class': 'awg-toolbar awg-table-toolbar' }, [
@@ -222,8 +240,11 @@ return view.extend({
 						}, _('Refresh'))
 					])
 				])
-			]),
-			base.versionFooter()
+			])
+					]),
+					base.versionFooter()
+				])
+			])
 		]));
 	},
 

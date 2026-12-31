@@ -964,11 +964,12 @@
 
 /* keep the LuCI page tab bar compact and centred on plugin pages */
 #tabmenu.awg-tabmenu > .tabs {
-	width: fit-content;
-	max-width: 100%;
+	width: 100%;
+	max-width: 1000px;
 	margin-left: auto;
 	margin-right: auto;
 	box-sizing: border-box;
+	justify-content: center;
 	overflow-x: auto;
 	overflow-y: hidden;
 	scrollbar-width: none;
@@ -1190,7 +1191,7 @@
 .awg-service-controls-tail {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 28px;
 	margin: 18px 0 10px;
 }
 
@@ -1382,7 +1383,7 @@
 	position: relative;
 	width: 132px;
 	height: 132px;
-	margin: 2px auto 4px;
+	margin: auto;
 	flex: none;
 }
 
@@ -1427,14 +1428,6 @@
 	fill: var(--awg-muted);
 	font-size: 9.5px;
 	font-weight: 500;
-}
-
-.awg-res-hint {
-	margin-top: 2px;
-	font-size: 0.74rem;
-	line-height: 1.4;
-	text-align: center;
-	color: var(--awg-faint);
 }
 
 /* traffic card */
@@ -1744,6 +1737,10 @@
 	color: var(--awg-muted);
 }
 
+.awg-card-block {
+	margin-top: 0.85rem;
+}
+
 .awg-install-actions {
 	margin-top: 0.9rem;
 }
@@ -2041,5 +2038,12 @@
 	.awg-topbar-badge {
 		font-size: 0.75rem;
 		padding: 0.24em 0.6em;
+	}
+}
+
+
+@media (max-width: 600px) {
+	#tabmenu.awg-tabmenu > .tabs {
+		justify-content: flex-start;
 	}
 }

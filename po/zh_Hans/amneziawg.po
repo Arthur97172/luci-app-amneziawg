@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.2.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -834,3 +834,9 @@ msgstr "运行日志、更新日志和服务状态。"
 
 msgid "Plain AmneziaWG configs are kept in %s. Apply them to tunnels on this page."
 msgstr "纯 AmneziaWG 配置文件保存在 %s，可在本页将其应用到隧道。"
+
+msgid "Manage server devices and their client configurations"
+msgstr "管理服务端设备及其客户端配置"
+
+msgid "Manage AmneziaWG tunnels and stored configs"
+msgstr "管理 AmneziaWG 隧道与已保存的配置"
