@@ -583,7 +583,7 @@ return view.extend({
 					}
 				}, _('Create'))
 			])
-		], 'cbi-modal', 'awg-modal');
+		], 'cbi-modal', 'awg-modal', 'awg-modal--sm');
 	},
 
 	deleteTunnel: function(name) {
@@ -868,7 +868,7 @@ return view.extend({
 					}
 				}, _('Save'))
 			])
-		], 'cbi-modal', 'awg-modal');
+		], 'cbi-modal', 'awg-modal', 'awg-modal--config');
 	},
 
 	deleteConfig: function(cfg, users) {

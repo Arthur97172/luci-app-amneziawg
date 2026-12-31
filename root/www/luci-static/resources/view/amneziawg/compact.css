@@ -429,12 +429,26 @@
 
 .cbi-modal.awg-modal .cbi-value.awg-route-row {
 	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
 	align-items: center;
+	justify-content: flex-start;
+	gap: 12px;
+}
+
+.cbi-modal.awg-modal .cbi-value.awg-route-row > .cbi-value-title {
+	flex: 0 0 auto;
+	width: auto;
+	margin: 0;
+	padding: 0;
+	text-align: left;
 }
 
 .cbi-modal.awg-modal .cbi-value.awg-route-row > .cbi-value-field {
 	display: flex;
+	flex: 0 0 auto;
 	align-items: center;
+	width: auto;
 	min-width: 0;
 }
 
@@ -898,8 +912,169 @@
 	}
 }
 
+/* Desktop dialogs: keep them compact and scroll inside the viewport. */
+@media (min-width: 721px) {
+	#modal_overlay .modal.awg-modal {
+		width: min(640px, calc(100vw - 48px));
+		max-width: min(640px, calc(100vw - 48px));
+		max-height: calc(100vh - 56px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		box-sizing: border-box;
+	}
+	#modal_overlay .modal.awg-modal--sm {
+		width: min(460px, calc(100vw - 48px));
+		max-width: min(460px, calc(100vw - 48px));
+	}
+	#modal_overlay .modal.awg-modal--device {
+		width: min(640px, calc(100vw - 48px));
+		max-width: min(640px, calc(100vw - 48px));
+	}
+	#modal_overlay .modal.awg-modal--config {
+		width: min(760px, calc(100vw - 48px));
+		max-width: min(760px, calc(100vw - 48px));
+	}
+	#modal_overlay .modal.awg-modal .awg-modal-actions > .btn {
+		flex: 0 0 auto;
+		width: auto;
+	}
+}
+
+.cbi-modal.awg-modal--sm .cbi-value {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 12px;
+	padding-left: 0;
+	padding-right: 0;
+}
+.cbi-modal.awg-modal--sm .cbi-value > .cbi-value-title {
+	flex: 0 0 34%;
+	width: auto;
+	margin: 0;
+	padding: 0;
+	text-align: left;
+}
+.cbi-modal.awg-modal--sm .cbi-value > .cbi-value-field {
+	flex: 1 1 0;
+	width: auto;
+	min-width: 0;
+}
+.cbi-modal.awg-modal--sm .cbi-value > .cbi-value-field .cbi-input-text,
+.cbi-modal.awg-modal--sm .cbi-value > .cbi-value-field .cbi-input-select {
+	width: 100%;
+	max-width: 100%;
+}
+
+.cbi-modal.awg-modal--device .awg-device-mode-row {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: flex-start;
+	gap: 12px;
+	padding-left: 0;
+	padding-right: 0;
+}
+.cbi-modal.awg-modal--device .awg-device-mode-row > .cbi-value-title {
+	flex: 0 0 auto;
+	width: auto;
+	margin: 0;
+	padding: 8px 0;
+	text-align: left;
+}
+.cbi-modal.awg-modal--device .awg-device-mode-row > .cbi-value-field {
+	flex: 1 1 0;
+	width: auto;
+	min-width: 0;
+}
+.cbi-modal.awg-modal--device .awg-device-mode-row .cbi-input-select {
+	width: 100%;
+	max-width: 100%;
+}
+.cbi-modal.awg-modal--device .awg-qr {
+	width: 190px;
+	padding: 8px;
+}
+.cbi-modal.awg-modal--device .awg-conf-textarea {
+	height: 11em;
+	min-height: 8em;
+}
+
+.cbi-modal.awg-modal--config > h4 {
+	margin-bottom: 6px;
+}
+.cbi-modal.awg-modal--config .awg-config-form {
+	gap: 4px;
+}
+.cbi-modal.awg-modal--config .awg-form-section {
+	padding: 9px 12px 10px;
+	border-radius: 12px;
+}
+.cbi-modal.awg-modal--config .awg-form-section-title {
+	margin-bottom: 4px;
+	font-size: 0.86rem;
+}
+.cbi-modal.awg-modal--config .awg-form-grid {
+	gap: 4px 12px;
+}
+.cbi-modal.awg-modal--config .awg-form-field {
+	gap: 2px;
+}
+.cbi-modal.awg-modal--config .awg-form-hint {
+	font-size: 0.68rem;
+	line-height: 1.2;
+}
+.cbi-modal.awg-modal--config .awg-form-advanced {
+	margin-top: 0;
+}
+.cbi-modal.awg-modal--config .awg-form-section {
+	padding: 6px 12px 7px;
+}
+.cbi-modal.awg-modal--config .awg-form-label {
+	line-height: 1.25;
+}
+.cbi-modal.awg-modal--config .cbi-input-text,
+.cbi-modal.awg-modal--config .cbi-input-select,
+.cbi-modal.awg-modal--config .cbi-input-password {
+	height: 34px;
+	min-height: 34px;
+	padding: 4px 10px;
+	line-height: 1.3;
+	box-sizing: border-box;
+}
+.cbi-modal.awg-modal--config .awg-key-row .btn {
+	height: 34px;
+	min-height: 34px;
+	padding: 4px 12px;
+	line-height: 1.3;
+	box-sizing: border-box;
+}
+.cbi-modal.awg-modal--config .awg-form-grid {
+	gap: 4px 12px;
+}
+.cbi-modal.awg-modal--config .awg-form-field {
+	gap: 1px;
+}
+.cbi-modal.awg-modal--config .awg-modal-actions {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	margin-top: 0;
+	padding-top: 0.6rem;
+	padding-bottom: 0.15rem;
+	background: var(--awg-surface, var(--awg-bg, #fff));
+}
+
 /* Dialogs become bottom sheets on phones and respect the safe area. */
 @media (max-width: 720px) {
+	.cbi-modal.awg-modal--device .awg-conf-textarea {
+		height: 8em;
+	}
+	.cbi-modal.awg-modal--device .awg-qr {
+		width: 160px;
+	}
+
 	.cbi-modal.awg-modal .cbi-value.awg-route-row {
 		display: flex;
 		flex-direction: row;

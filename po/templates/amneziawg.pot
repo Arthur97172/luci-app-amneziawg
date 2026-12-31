@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.5.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.5.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-30 00:00+0000\n"
 "MIME-Version: 1.0\n"
@@ -609,4 +609,31 @@ msgid "Generate"
 msgstr ""
 
 msgid "Server key regenerated."
+msgstr ""
+
+msgid "Number of junk packets sent before each handshake (Jc)."
+msgstr ""
+
+msgid "Minimum size in bytes of junk packets (Jmin)."
+msgstr ""
+
+msgid "Maximum size in bytes of junk packets (Jmax)."
+msgstr ""
+
+msgid "Extra bytes prepended to handshake initiation packets (S1)."
+msgstr ""
+
+msgid "Extra bytes prepended to handshake response packets (S2)."
+msgstr ""
+
+msgid "Magic header for handshake initiation packets (H1)."
+msgstr ""
+
+msgid "Magic header for handshake response packets (H2)."
+msgstr ""
+
+msgid "Magic header for transport data packets (H3)."
+msgstr ""
+
+msgid "Magic header for cookie reply packets (H4)."
 msgstr ""

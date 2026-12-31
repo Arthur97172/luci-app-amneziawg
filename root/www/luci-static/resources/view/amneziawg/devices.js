@@ -161,10 +161,15 @@ return view.extend({
 		pubkeyField.classList.add('awg-form-field--wide');
 
 		var obfDefs = [
-			[ 'jc', 'Jc', '4' ], [ 'jmin', 'Jmin', '50' ], [ 'jmax', 'Jmax', '1000' ],
-			[ 's1', 'S1', '86' ], [ 's2', 'S2', '574' ],
-			[ 'h1', 'H1', '1234567' ], [ 'h2', 'H2', '2345678' ],
-			[ 'h3', 'H3', '3456789' ], [ 'h4', 'H4', '4567890' ]
+			[ 'jc', 'Jc', '4', _('Number of junk packets sent before each handshake (Jc).') ],
+			[ 'jmin', 'Jmin', '50', _('Minimum size in bytes of junk packets (Jmin).') ],
+			[ 'jmax', 'Jmax', '1000', _('Maximum size in bytes of junk packets (Jmax).') ],
+			[ 's1', 'S1', '86', _('Extra bytes prepended to handshake initiation packets (S1).') ],
+			[ 's2', 'S2', '574', _('Extra bytes prepended to handshake response packets (S2).') ],
+			[ 'h1', 'H1', '1234567', _('Magic header for handshake initiation packets (H1).') ],
+			[ 'h2', 'H2', '2345678', _('Magic header for handshake response packets (H2).') ],
+			[ 'h3', 'H3', '3456789', _('Magic header for transport data packets (H3).') ],
+			[ 'h4', 'H4', '4567890', _('Magic header for cookie reply packets (H4).') ]
 		];
 		var obfInputs = {};
 		var obfFields = obfDefs.map(function(d) {
@@ -173,7 +178,7 @@ return view.extend({
 				'min': '0', 'max': '4294967295', 'step': '1',
 				'value': settingValue(d[0], d[2])
 			});
-			return formField(d[1], obfInputs[d[0]]);
+			return formField(d[1], obfInputs[d[0]], d[3]);
 		});
 
 		var saveSettingsBtn = E('button', {
@@ -478,7 +483,7 @@ return view.extend({
 
 		loadConf().then(function() {
 			ui.showModal(_('Device config — %s').format(p.name), [
-				E('div', { 'class': 'cbi-value' }, [
+				E('div', { 'class': 'cbi-value awg-device-mode-row' }, [
 					E('label', { 'class': 'cbi-value-title' }, _('Routing mode')),
 					E('div', { 'class': 'cbi-value-field' }, [
 						sel,
@@ -498,7 +503,7 @@ return view.extend({
 						'click': function() { ui.hideModal(); }
 					}, _('Close'))
 				])
-			], 'cbi-modal', 'awg-modal');
+			], 'cbi-modal', 'awg-modal', 'awg-modal--device');
 		});
 	},
 

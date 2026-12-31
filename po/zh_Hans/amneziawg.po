@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.5.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.5.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -1053,3 +1053,30 @@ msgstr "生成"
 
 msgid "Server key regenerated."
 msgstr "服务端密钥已重新生成。"
+
+msgid "Number of junk packets sent before each handshake (Jc)."
+msgstr "每次握手前发送的垃圾数据包数量（Jc）。"
+
+msgid "Minimum size in bytes of junk packets (Jmin)."
+msgstr "垃圾数据包的最小字节数（Jmin）。"
+
+msgid "Maximum size in bytes of junk packets (Jmax)."
+msgstr "垃圾数据包的最大字节数（Jmax）。"
+
+msgid "Extra bytes prepended to handshake initiation packets (S1)."
+msgstr "握手发起包前额外添加的字节数（S1）。"
+
+msgid "Extra bytes prepended to handshake response packets (S2)."
+msgstr "握手响应包前额外添加的字节数（S2）。"
+
+msgid "Magic header for handshake initiation packets (H1)."
+msgstr "握手发起包的魔数头标识（H1）。"
+
+msgid "Magic header for handshake response packets (H2)."
+msgstr "握手响应包的魔数头标识（H2）。"
+
+msgid "Magic header for transport data packets (H3)."
+msgstr "传输数据包的魔数头标识（H3）。"
+
+msgid "Magic header for cookie reply packets (H4)."
+msgstr "Cookie 回复包的魔数头标识（H4）。"
