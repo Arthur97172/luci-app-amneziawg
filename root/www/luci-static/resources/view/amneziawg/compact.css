@@ -427,6 +427,21 @@
 	margin: 0.2em 0 0;
 }
 
+.cbi-modal.awg-modal .cbi-value.awg-route-row {
+	display: flex;
+	align-items: center;
+}
+
+.cbi-modal.awg-modal .cbi-value.awg-route-row > .cbi-value-field {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.cbi-modal.awg-modal .cbi-value.awg-route-row > .cbi-value-field > input[type="checkbox"] {
+	margin: 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* tables                                                               */
 /* ------------------------------------------------------------------ */
@@ -575,6 +590,7 @@
 
 .awg-qr-wrap {
 	display: flex;
+	flex: 0 0 auto;
 	align-items: center;
 	justify-content: center;
 	min-height: 120px;
@@ -590,6 +606,12 @@
 	border: 1px solid var(--awg-border);
 	border-radius: 12px;
 	background: #fff;
+}
+
+.awg-qr > svg {
+	display: block;
+	width: 100%;
+	height: auto;
 }
 
 .awg-qr-fallback {
@@ -878,6 +900,27 @@
 
 /* Dialogs become bottom sheets on phones and respect the safe area. */
 @media (max-width: 720px) {
+	.cbi-modal.awg-modal .cbi-value.awg-route-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 0.75rem;
+	}
+
+	.cbi-modal.awg-modal .cbi-value.awg-route-row > .cbi-value-title {
+		flex: 0 1 auto;
+		width: auto;
+		margin: 0;
+		padding: 8px 0;
+		text-align: left;
+	}
+
+	.cbi-modal.awg-modal .cbi-value.awg-route-row > .cbi-value-field {
+		flex: 0 0 auto;
+		width: auto;
+	}
+
 	#modal_overlay {
 		display: flex;
 		align-items: flex-end;
@@ -962,20 +1005,23 @@
 	margin: 0 auto;
 }
 
-/* keep the LuCI page tab bar compact and centred on plugin pages */
-#tabmenu.awg-tabmenu > .tabs {
+/* keep the LuCI page tab bar compact and centred on plugin pages.
+   A static body[data-page] selector applies from the server-rendered
+   stylesheet link before the page script runs, avoiding a left/centre flash. */
+body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs {
+	box-sizing: border-box;
 	width: 100%;
 	max-width: 1000px;
 	margin-left: auto;
 	margin-right: auto;
-	box-sizing: border-box;
 	justify-content: center;
+	justify-content: safe center;
 	overflow-x: auto;
 	overflow-y: hidden;
 	scrollbar-width: none;
 }
 
-#tabmenu.awg-tabmenu > .tabs::-webkit-scrollbar {
+body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollbar {
 	display: none;
 }
 
@@ -2190,9 +2236,3 @@
 	}
 }
 
-
-@media (max-width: 600px) {
-	#tabmenu.awg-tabmenu > .tabs {
-		justify-content: flex-start;
-	}
-}

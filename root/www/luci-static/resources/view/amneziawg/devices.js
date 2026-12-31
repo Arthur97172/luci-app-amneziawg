@@ -1,6 +1,8 @@
 'use strict';
 'require view';
 'require ui';
+'require dom';
+'require uqr';
 'require view/amneziawg/base as base';
 
 /*
@@ -256,7 +258,7 @@ return view.extend({
 	showConfig: function(p) {
 		var mode = p.route === 'full' ? 'full' : 'split';
 
-		var img = E('img', { 'class': 'awg-qr', 'alt': _('QR code') });
+		var qrBox = E('div', { 'class': 'awg-qr' });
 		var qrFallback = E('div', { 'class': 'awg-qr-fallback' }, _('QR code is unavailable.'));
 		var ta = E('textarea', {
 			'class': 'cbi-input-textarea awg-conf-textarea',
@@ -264,30 +266,42 @@ return view.extend({
 		});
 		var msg = E('div', { 'class': 'awg-muted awg-inline-note' });
 
+		function renderQr(text) {
+			qrBox.innerHTML = '';
+			if (!text)
+				return false;
+			try {
+				var svg = uqr.renderSVG(text, {
+					pixelSize: 4,
+					whiteColor: '#ffffff',
+					blackColor: '#111111'
+				});
+				dom.content(qrBox, Object.assign(E(svg), {
+					style: 'display:block;width:100%;height:auto'
+				}));
+				return true;
+			} catch (e) {
+				return false;
+			}
+		}
+
 		function loadConf() {
-			return Promise.all([
-				base.manage([ 'conf', p.id, mode ]),
-				base.manage([ 'qr', p.id, mode ])
-			]).then(function(r) {
-				var conf = (r[0] || '').trim();
-				var qr = (r[1] || '').trim();
+			return base.manage([ 'conf', p.id, mode ]).then(function(raw) {
+				var conf = (raw || '').trim();
 				if (conf.indexOf('err:') === 0) {
-					msg.textContent = base.messageForCode(conf.substring(4).split(':')[0]);
+					var err = base.messageForCode(conf.substring(4).split(':')[0]);
+					msg.textContent = err;
 					ta.value = '';
+					qrBox.style.display = 'none';
+					qrFallback.style.display = '';
+					qrFallback.textContent = err;
 				}
 				else {
 					msg.textContent = '';
 					ta.value = conf;
-				}
-				if (qr.indexOf('err:') === 0) {
-					img.style.display = 'none';
-					qrFallback.style.display = '';
-					qrFallback.textContent = base.messageForCode(qr.substring(4).split(':')[0]);
-				}
-				else {
-					img.style.display = '';
-					qrFallback.style.display = 'none';
-					img.src = 'data:image/svg+xml;base64,' + qr;
+					var ok = renderQr(conf);
+					qrBox.style.display = ok ? '' : 'none';
+					qrFallback.style.display = ok ? 'none' : '';
 				}
 			});
 		}
@@ -325,7 +339,7 @@ return view.extend({
 					])
 				]),
 				msg,
-				E('div', { 'class': 'awg-qr-wrap' }, [ img, qrFallback ]),
+				E('div', { 'class': 'awg-qr-wrap' }, [ qrBox, qrFallback ]),
 				E('p', { 'class': 'cbi-value-description awg-center' },
 					_('Import this profile in the AmneziaVPN app by scanning the QR code.')),
 				ta,

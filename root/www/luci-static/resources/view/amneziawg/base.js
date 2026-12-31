@@ -11,7 +11,7 @@
  * dialogs, translation of backend result codes and plain-config parsing.
  */
 
-var pluginVersion = 'v1.3.1-1';
+var pluginVersion = 'v1.3.2-1';
 var repositoryURL = 'https://github.com/Arthur97172/luci-app-amneziawg';
 var CONF_DIR = '/etc/amneziawg/configs';
 
@@ -252,7 +252,7 @@ function fromError(err) {
 }
 
 function ensureCss() {
-	if (document.querySelector('link[data-awg-css]'))
+	if (document.querySelector('link[data-awg-css], link[href*="view/amneziawg/compact.css"]'))
 		return;
 	var link = E('link', {
 		'rel': 'stylesheet',
@@ -265,19 +265,6 @@ function ensureCss() {
 function pageRoot(children) {
 	theme.start();
 	ensureCss();
-	var tabmenu = document.getElementById('tabmenu');
-	if (tabmenu) {
-		tabmenu.classList.add('awg-tabmenu');
-		var tabs = tabmenu.querySelector('.tabs');
-		if (tabs) {
-			tabs.style.width = '100%';
-			tabs.style.maxWidth = '1000px';
-			tabs.style.marginLeft = 'auto';
-			tabs.style.marginRight = 'auto';
-			tabs.style.justifyContent = (window.matchMedia && window.matchMedia('(max-width: 600px)').matches)
-				? 'flex-start' : 'center';
-		}
-	}
 	return E('div', { 'class': 'awg-page' }, children);
 }
 

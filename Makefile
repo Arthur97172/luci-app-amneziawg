@@ -8,7 +8,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-amneziawg
-PKG_VERSION:=1.3.1
+PKG_VERSION:=1.3.2
 PKG_RELEASE:=1
 
 PKG_LICENSE:=GPL-3.0-only
@@ -25,7 +25,7 @@ define Package/luci-app-amneziawg
 	SUBMENU:=3. Applications
 	TITLE:=LuCI support for AmneziaWG
 	PKGARCH:=all
-	DEPENDS:=+luci-base +luci-proto-amneziawg +amneziawg-tools +qrencode
+	DEPENDS:=+luci-base +luci-lib-uqr +luci-proto-amneziawg +amneziawg-tools +qrencode
 endef
 
 define Package/luci-app-amneziawg/description

@@ -549,7 +549,7 @@ return view.extend({
 				E('label', { 'class': 'cbi-value-title' }, _('Firewall zone')),
 				E('div', { 'class': 'cbi-value-field' }, zone)
 			]),
-			E('div', { 'class': 'cbi-value' }, [
+			E('div', { 'class': 'cbi-value awg-route-row' }, [
 				E('label', { 'class': 'cbi-value-title' }, _('Route Allowed IPs')),
 				E('div', { 'class': 'cbi-value-field' }, route)
 			]),

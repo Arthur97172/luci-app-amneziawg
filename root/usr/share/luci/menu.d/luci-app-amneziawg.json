@@ -13,8 +13,8 @@
 		"title": "Basic info",
 		"order": 0,
 		"action": {
-			"type": "view",
-			"path": "amneziawg/overview"
+			"type": "template",
+			"path": "amneziawg/view"
 		},
 		"depends": {
 			"acl": [ "luci-app-amneziawg" ]
@@ -24,8 +24,8 @@
 		"title": "Node settings",
 		"order": 1,
 		"action": {
-			"type": "view",
-			"path": "amneziawg/devices"
+			"type": "template",
+			"path": "amneziawg/view"
 		},
 		"depends": {
 			"acl": [ "luci-app-amneziawg" ]
@@ -35,8 +35,8 @@
 		"title": "Tunnel config",
 		"order": 2,
 		"action": {
-			"type": "view",
-			"path": "amneziawg/tunnel-config"
+			"type": "template",
+			"path": "amneziawg/view"
 		},
 		"depends": {
 			"acl": [ "luci-app-amneziawg" ]
@@ -46,8 +46,8 @@
 		"title": "Install & Deploy",
 		"order": 3,
 		"action": {
-			"type": "view",
-			"path": "amneziawg/install"
+			"type": "template",
+			"path": "amneziawg/view"
 		},
 		"depends": {
 			"acl": [ "luci-app-amneziawg" ]
@@ -57,8 +57,8 @@
 		"title": "Runtime log",
 		"order": 4,
 		"action": {
-			"type": "view",
-			"path": "amneziawg/logs"
+			"type": "template",
+			"path": "amneziawg/view"
 		},
 		"depends": {
 			"acl": [ "luci-app-amneziawg" ]
