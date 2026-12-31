@@ -1,0 +1,192 @@
+# AmneziaWG Manager (luci-app-amneziawg)
+
+[简体中文](README.md) | English
+
+A LuCI plugin for OpenWrt that merges AmneziaWG server device management with client config and tunnel management in one interface. Run an AmneziaWG server on the router and generate configs / QR codes for phones and laptops, or store plain AmneziaWG config files, apply them to network interfaces and watch handshakes and traffic. The frontend is written in LuCI JavaScript; the backend is a Shell script (`awg-manage`) plus LuCI's UCI / network interfaces. No Python and no external services are required.
+
+The entry lives under **Services → AmneziaWG** (`admin/services/amneziawg`) with four pages: **Overview**, **Devices**, **Configs** and **Tunnels**.
+
+> The plugin does not bundle AmneziaWG tools or the userspace / kernel implementation. Server mode needs `amneziawg-tools`, `amneziawg-go` and `qrencode`; client tunnel mode needs `luci-proto-amneziawg` and `amneziawg-tools`. Install the required packages with opkg / apk.
+>
+> Static musl builds of `amneziawg-tools` for OpenWrt are published automatically by [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) and can be updated online from **Overview → Core operations**.
+
+## Installation
+
+### From Releases
+
+1. Open the [Releases](https://github.com/Arthur97172/luci-app-amneziawg/releases) page and download the package for your release.
+2. Upload it to the router (for example to `/tmp`) and install:
+
+   **OpenWrt 24.10 and earlier (opkg)**
+
+   ```sh
+   opkg install /tmp/luci-app-amneziawg_*.ipk
+
+   # Optional Simplified Chinese language pack:
+   opkg install /tmp/luci-i18n-amneziawg-zh-cn_*.ipk
+   ```
+
+   **OpenWrt 25.12+ (apk)**
+
+   ```sh
+   apk add --allow-untrusted /tmp/luci-app-amneziawg-*.apk
+
+   # Optional Simplified Chinese language pack:
+   apk add --allow-untrusted /tmp/luci-i18n-amneziawg-zh-cn-*.apk
+   ```
+
+3. Reload LuCI; the entry appears under **Services → AmneziaWG**.
+
+> Without the language pack the interface is in English. The language follows LuCI: English when LuCI is in English, Simplified Chinese when LuCI is in Simplified Chinese. The package is architecture `all`, so the same build works on ARM, x86 and MIPS.
+
+### From source
+
+```sh
+cd openwrt
+./scripts/feeds update -a
+./scripts/feeds install -a
+git clone https://github.com/Arthur97172/luci-app-amneziawg.git package/luci-app-amneziawg
+make menuconfig     # LuCI → Applications → luci-app-amneziawg
+make package/luci-app-amneziawg/compile V=s
+```
+
+The package is written to `bin/packages/<arch>/base/`.
+
+### Uninstall
+
+```sh
+opkg remove luci-app-amneziawg    # OpenWrt 24.10 and earlier
+apk del luci-app-amneziawg        # OpenWrt 25.12+
+```
+
+Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs out every LuCI session (the browser returns to the login page). Upgrades and reinstalls keep the configuration. Stored plain configs and server keys under `/etc/amneziawg/` are not removed; delete them manually if needed.
+
+## Features
+
+### Overview
+
+- Server status: service state, core version (the installed `amneziawg-tools` version), interface address, listen port, MTU, server public key, obfuscation parameters (Jc / Jmin / Jmax / S1 / S2 / H1–H4) and device count.
+- On phones the status header folds into one line and expands on tap; on wider screens every row is always visible.
+- Service control: **Start service**, **Stop service** and **Restart service** control the server directly.
+- Core operations: located below service control and used to update `amneziawg-tools`. **Update core** / **Force update** download the static binary for the device architecture from [amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) releases, verify `SHA256SUMS`, architecture and version, then atomically replace `/usr/bin/awg`, `/usr/bin/amneziawg_watchdog` and `/lib/netifd/proto/amneziawg.sh` while keeping a backup of the previous version. **Upload core** installs a local `awg` ELF binary or `.tar.gz` archive with an optional SHA-256 check. The log can be reversed, tasks run in the background and only one core task runs at a time.
+- Shows the number of stored configs and client tunnel state, with quick links to the **Devices**, **Configs** and **Tunnels** pages.
+- Status refreshes automatically every 5 seconds.
+
+### Devices
+
+- Server device list: name, automatically assigned IP address, routing mode (Full / Split), last handshake, RX and TX traffic.
+- Add device: enter a name and purpose; the next free IP, keys and preshared key are generated automatically.
+- **Config / QR** dialog: view and copy the complete client config, show a QR code that AmneziaVPN imports with "Import from QR code", and switch between Full and Split mode.
+- Enable / disable and delete devices (with confirmation), plus manual refresh.
+
+### Configs
+
+- Plain AmneziaWG `.conf` files are stored in `/etc/amneziawg/configs` with mode `600`.
+- Paste text or load a local `.conf` / `.txt` file; before saving the `[Interface] PrivateKey`, `[Peer]` section and `PublicKey` are validated.
+- The list shows endpoint, address and which tunnels currently use each config.
+- Apply any config to an existing tunnel with one click, optionally routing Allowed IPs.
+- Editing a config in use can re-apply it to its tunnels; deleting a config leaves running tunnels untouched.
+
+### Tunnels
+
+- Manage network interfaces with proto `amneziawg`: state, current config, endpoint, last handshake, RX / TX traffic.
+- Add tunnel: interface name, config, firewall zone and whether to route Allowed IPs.
+- Start / stop and delete tunnels (removing peers and firewall zone membership) and refresh status.
+- Applying a config writes the plain config into the UCI `network` interface and `amneziawg_<iface>` peers, then reloads the network.
+
+## Usage
+
+### Server side (Devices)
+
+1. Make sure `amneziawg-tools`, `amneziawg-go` and `qrencode` are installed, then start the service from **Overview**.
+2. Open **Devices**, enter a device name, pick **Full** or **Split** and click **Add and generate config**.
+3. Click **Config / QR** on the device row and scan the QR code with AmneziaVPN on the phone, or copy the config text manually.
+4. Use **Disable** to pause a device and **Delete** when it is no longer needed.
+
+### Client side (Configs and Tunnels)
+
+1. Open **Configs**, click **Add config**, paste a plain AmneziaWG config or load it from a file, then save.
+2. Open **Tunnels**, click **Add tunnel**, enter an interface name (for example `awg2`), choose a config and firewall zone, and tick **Route Allowed IPs** if needed.
+3. Use **Apply** on a tunnel row to switch configs, and **Start / Stop** to control the interface.
+4. You can also apply a config directly from the **Apply to tunnel** column on the **Configs** page.
+
+## Interface
+
+- Automatically follows the LuCI light / dark theme; no manual switch.
+- Supports `luci-theme-bootstrap` (OpenWrt 24.10 / 25.12 default), `luci-theme-material` and `luci-theme-argon` 3.x.
+- Mobile-first layout: the status header collapses on narrow screens, tables turn into cards, dialogs become bottom sheets, and buttons and forms stack in one column with safe-area (notch) support.
+- Language follows LuCI: English in an English environment, Simplified Chinese in a Simplified Chinese environment.
+
+## Theme & compatibility
+
+- Colours come from theme CSS variables (Bootstrap `--background-color-*`, `--text-color-*`; Argon `--surface-*`, `--text-*`), with a built-in light / dark palette when those variables are missing.
+- Dark mode is detected from theme markers such as `data-darkmode` and `data-argon-mode`; themes without a marker fall back to the page background luminance.
+- Theme switches (including following the system dark mode) take effect while the page is open without a reload.
+- All pages share `compact.css`, keeping a consistent layout on Bootstrap, Material and Argon 3.x in light and dark modes; other themes inheriting these variables work as well.
+
+## Security
+
+- Administrators granted this plugin can change server settings, generate device keys and rewrite network interfaces, which is equivalent to root. Use LuCI only on a trusted LAN and never expose it to the public Internet.
+- Every operation requires a LuCI session and CSRF token; the ACL only opens the command paths, `/etc/amneziawg/configs/` file access and the temporary upload directory this plugin needs.
+- Core updates only accept release assets from the official amneziawg-tools repository and verify `SHA256SUMS`; uploaded cores are checked for ELF architecture, version and executability, and the previous `awg` is restored if installation fails.
+- Config files are written with mode `600` and the directory with mode `700`; all page output is escaped.
+- The server private key is stored in `/etc/amneziawg/srv.key` (mode `600`) and is never shown on the page directly.
+
+## How it works
+
+- The frontend consists of LuCI JavaScript views under `root/www/luci-static/resources/view/amneziawg/`: `theme.js` normalises theme detection, `compact.css` holds the theme-variable-driven responsive styles, and `base.js` provides shared process calls, formatting, dialogs, translated result codes and config parsing.
+- The server backend is `root/usr/sbin/awg-manage` (Shell), which reads and writes `/etc/config/amneziawg`, generates `awg0.setconf`, manages devices and produces configs and QR codes; `awg-run` and `/etc/init.d/amneziawg` supervise the userspace daemon.
+- Core updates are implemented by `root/usr/share/amneziawg/tools-update.sh` (Shell, `flock` locking with state and log files) and `root/usr/share/rpcd/ucode/luci.amneziawg_tools` (rpcd/ucode RPC for upload sessions and status queries); the frontend uploads local core files through `cgi-upload`.
+- Client tunnels use LuCI's `uci`, `network.interface` and `/usr/bin/awg show all` to read status and write interface settings.
+- Server firewall rules are provided as `awg.nft` snippets under `root/usr/share/nftables.d/`; plain configs live in `/etc/amneziawg/configs/`.
+- Only BusyBox tools (`awk`, `sed`, `base64`, etc.) plus `awg` and `qrencode` are required; no Python.
+
+## File structure
+
+```
+luci-app-amneziawg/
+├── Makefile
+├── root/
+│   ├── etc/config/amneziawg                      # default server UCI config
+│   ├── etc/init.d/amneziawg                      # server start/stop script
+│   ├── etc/uci-defaults/90-amneziawg             # create directories, register ucitrack
+│   ├── lib/upgrade/keep.d/luci-app-amneziawg     # keep config across upgrades
+│   ├── usr/sbin/awg-manage                       # server management backend
+│   ├── usr/sbin/awg-run                          # userspace daemon wrapper
+│   ├── usr/share/amneziawg/tools-update.sh       # amneziawg-tools core update/upload installer
+│   ├── usr/share/luci/menu.d/luci-app-amneziawg.json
+│   ├── usr/share/rpcd/acl.d/luci-app-amneziawg.json
+│   ├── usr/share/rpcd/ucode/luci.amneziawg_tools # core update rpcd/ucode backend
+│   ├── usr/share/nftables.d/chain-*/.../awg.nft  # server firewall rule snippets
+│   └── www/luci-static/resources/view/amneziawg/
+│       ├── overview.js                           # overview: status, service control, core operations, links
+│       ├── devices.js                            # devices: add, toggle, delete, config + QR
+│       ├── configs.js                            # configs: store, edit, apply plain configs
+│       ├── tunnels.js                            # tunnels: create, start/stop, delete, apply
+│       ├── base.js                               # shared helpers and config parsing
+│       ├── theme.js                              # theme detection
+│       └── compact.css                           # responsive theme-variable styles
+├── po/
+│   ├── templates/amneziawg.pot                   # translation template
+│   └── zh_Hans/amneziawg.po                      # Simplified Chinese translation
+├── scripts/stamp-release.sh
+├── .github/workflows/build.yml
+├── README.md / README.en.md
+└── LICENSE
+```
+
+## Dependencies
+
+- Runtime: `luci-base`, `luci-proto-amneziawg`, `amneziawg-tools`, `qrencode`.
+- Server mode additionally needs a userspace or kernel implementation (for example `amneziawg-go`).
+- Online core updates need `flock`, `tar`, `sha256sum`, `jsonfilter` and either `uclient-fetch` or `curl`.
+- System tools: BusyBox `awk`, `sed`, `ip`, `base64`, etc.
+- Optional: themes such as `luci-theme-bootstrap`, `luci-theme-material`, `luci-theme-argon`.
+
+## Build
+
+On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.ipk`) and the 25.12.6 SDK (`.apk`), also builds `luci-i18n-amneziawg-zh-cn`, and creates a release with the same version tag. See `.github/workflows/build.yml`.
+
+## License
+
+[GPL-3.0-only](LICENSE)

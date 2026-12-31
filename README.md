@@ -1,0 +1,192 @@
+# AmneziaWG 管理插件（luci-app-amneziawg）
+
+简体中文 | [English](README.en.md)
+
+一个面向 OpenWrt / LuCI 的 AmneziaWG 管理插件：把服务端设备管理与客户端配置、隧道管理合并到同一个界面中。既可以在路由器上运行 AmneziaWG 服务端，为手机 / 笔记本生成配置和二维码，也可以保存纯 AmneziaWG 配置文件，并为网络接口应用配置、查看握手与流量状态。前端使用 LuCI JavaScript 编写，后端由 Shell 脚本（`awg-manage`）与 LuCI 的 UCI / network 接口组成，不依赖 Python，也不依赖外部服务。
+
+插件入口位于 **服务 → AmneziaWG**（`admin/services/amneziawg`），包含「概览」「设备」「配置」「隧道」四个页面。
+
+> 本插件不包含 AmneziaWG 工具与用户态 / 内核实现。服务端模式需要 `amneziawg-tools`、`amneziawg-go` 以及 `qrencode`；客户端隧道模式需要 `luci-proto-amneziawg` 与 `amneziawg-tools`。请通过 opkg / apk 安装对应依赖。
+>
+> 适用于 OpenWrt 的 `amneziawg-tools` 静态 musl 构建由 [Arthur97172/amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 自动发布，可直接在「概览 → 核心操作」在线更新。
+
+## 安装
+
+### 从 Releases 安装
+
+1. 打开 [Releases](https://github.com/Arthur97172/luci-app-amneziawg/releases) 页面，下载对应安装包。
+2. 把安装包上传到设备（例如 `/tmp`），然后安装：
+
+   **OpenWrt 24.10 及更早（opkg）**
+
+   ```sh
+   opkg install /tmp/luci-app-amneziawg_*.ipk
+
+   # 可选，安装简体中文语言包：
+   opkg install /tmp/luci-i18n-amneziawg-zh-cn_*.ipk
+   ```
+
+   **OpenWrt 25.12+（apk）**
+
+   ```sh
+   apk add --allow-untrusted /tmp/luci-app-amneziawg-*.apk
+
+   # 可选，安装简体中文语言包：
+   apk add --allow-untrusted /tmp/luci-i18n-amneziawg-zh-cn-*.apk
+   ```
+
+3. 刷新 LuCI，入口出现在「服务 → AmneziaWG」。
+
+> 未安装语言包时界面显示英文。界面语言跟随 LuCI 的当前语言：LuCI 为简体中文时显示中文，为英文时显示英文。安装包架构为 `all`，ARM / x86 / MIPS 等平台通用。
+
+### 从源码编译
+
+```sh
+cd openwrt
+./scripts/feeds update -a
+./scripts/feeds install -a
+git clone https://github.com/Arthur97172/luci-app-amneziawg.git package/luci-app-amneziawg
+make menuconfig     # LuCI → Applications → luci-app-amneziawg
+make package/luci-app-amneziawg/compile V=s
+```
+
+编译产物位于 `bin/packages/<架构>/base/` 目录下。
+
+### 卸载
+
+```sh
+opkg remove luci-app-amneziawg    # OpenWrt 24.10 及更早
+apk del luci-app-amneziawg        # OpenWrt 25.12+
+```
+
+卸载时会停止服务并删除 `/etc/config/amneziawg`，同时注销所有 LuCI 会话（浏览器会回到登录页）。升级和重装不会删除该配置。`/etc/amneziawg/` 下已保存的纯配置文件与服务端密钥不会被删除，如需清理请手动删除。
+
+## 功能
+
+### 概览
+
+- 服务端状态：运行状态、核心版本（显示已安装的 `amneziawg-tools` 版本号）、接口地址、监听端口、MTU、服务端公钥、混淆参数（Jc / Jmin / Jmax / S1 / S2 / H1–H4）以及设备数。
+- 状态头部在手机窄屏下折叠为一行，点按展开；宽屏下始终显示全部信息。
+- 服务控制：使用「启动服务」「停止服务」「重启服务」按钮直接控制服务端。
+- 核心操作：位于服务控制下方，用于更新 `amneziawg-tools`。支持「更新核心」「强制更新」从 [amneziawg-tools-build](https://github.com/Arthur97172/amneziawg-tools-build) 的 Release 下载对应架构的静态二进制，校验 `SHA256SUMS`、架构和版本后原子替换 `/usr/bin/awg`、`/usr/bin/amneziawg_watchdog` 与 `/lib/netifd/proto/amneziawg.sh`，并保留上一版本备份；也可以「上传核心」安装本地 `awg` ELF 二进制或 `.tar.gz` 压缩包，可选填 SHA-256 校验。更新日志可倒序查看，任务在后台运行且同一时间只允许一个任务。
+- 同时显示已保存配置数量和客户端隧道运行情况，并提供前往「设备」「配置」「隧道」页面的快捷入口。
+- 页面每 5 秒自动刷新状态。
+
+### 设备
+
+- 服务端设备列表：名称、自动分配的 IP 地址、路由模式（全局 / 分流）、最近握手时间、接收与发送流量。
+- 添加设备：填写名称并选择用途，自动分配下一个可用 IP，自动生成密钥与预共享密钥。
+- 「配置 / 二维码」对话框：查看并复制完整客户端配置，显示可直接用 AmneziaVPN「从二维码导入」扫描的二维码，可在全局与分流模式之间切换。
+- 支持启用 / 停用、删除设备（带确认对话框）和手工刷新。
+
+### 配置
+
+- 把纯 AmneziaWG `.conf` 配置文件保存在 `/etc/amneziawg/configs`，文件权限为 `600`。
+- 支持粘贴文本、从本地 `.conf` / `.txt` 文件载入；保存前校验 `[Interface] PrivateKey`、`[Peer]` 段和 `PublicKey`。
+- 配置列表显示端点、地址以及当前正在使用该配置的隧道。
+- 可以把任意配置一键应用到已有隧道，并选择是否路由 Allowed IPs。
+- 编辑已使用的配置时可同时重新应用到对应隧道；删除配置不会影响正在运行的隧道。
+
+### 隧道
+
+- 管理协议为 `amneziawg` 的网络接口，显示运行状态、当前配置、端点、最近握手、接收 / 发送流量。
+- 添加隧道：指定接口名称、配置、防火墙区域，以及是否路由 Allowed IPs。
+- 支持启动 / 停止隧道、删除隧道（同时移除其节点与防火墙区域成员关系）和刷新状态。
+- 应用配置时会把纯配置写入 UCI `network` 接口与 `amneziawg_<接口>` 节点，并重载网络。
+
+## 使用方法
+
+### 服务端（设备）
+
+1. 确认已安装 `amneziawg-tools`、`amneziawg-go` 与 `qrencode`，并在「概览」中启动服务。
+2. 打开「设备」，填写设备名称并选择「全局」或「分流」，点击「添加并生成配置」。
+3. 在设备行点击「配置 / 二维码」，让手机安装 AmneziaVPN 后扫描二维码导入；也可以复制配置文本手动导入。
+4. 需要限制某些设备时使用「停用」，不再使用时使用「删除」。
+
+### 客户端（配置与隧道）
+
+1. 打开「配置」，点击「添加配置」，粘贴纯 AmneziaWG 配置或从文件载入，保存。
+2. 打开「隧道」，点击「添加隧道」，填写接口名称（例如 `awg2`），选择配置与防火墙区域，按需勾选「Route Allowed IPs」。
+3. 在隧道列表中点击「应用」可以切换配置；点击「启动 / 停止」控制接口状态。
+4. 也可以直接在「配置」页的「应用到隧道」列把某份配置应用到已有隧道。
+
+## 界面
+
+- 自动跟随 LuCI 亮色 / 暗色主题，不需要手动切换。
+- 适配 `luci-theme-bootstrap`（OpenWrt 24.10 / 25.12 默认主题）、`luci-theme-material` 与 `luci-theme-argon` 3.x。
+- 手机优先布局：窄屏下状态头部折叠、表格转为卡片、对话框变为底部抽屉、按钮与表单改为单列并适配安全区域（刘海屏）。
+- 语言跟随 LuCI 设置：英文环境显示英文，简体中文环境显示简体中文。
+
+## 主题与兼容性
+
+- 颜色取自主题暴露的 CSS 变量（Bootstrap 的 `--background-color-*`、`--text-color-*`，Argon 的 `--surface-*`、`--text-*`），没有变量时使用内置的亮色 / 暗色调色板。
+- 暗色模式通过 `data-darkmode`、`data-argon-mode` 等主题标记判断；主题没有标记时，按页面背景亮度自动判断。
+- 主题切换（包括跟随系统深色模式）会在页面打开期间自动生效，不需要刷新。
+- 所有页面共用 `compact.css`，在 Bootstrap、Material 与 Argon 3.x 的亮色 / 暗色模式下保持一致的布局；其他继承这些变量的主题也能正常显示。
+
+## 安全说明
+
+- 本插件授予的管理员可以修改服务端配置、生成设备密钥并重写网络接口，权限等同于 root。请只在受信任的局域网内使用 LuCI，不要把管理页面暴露到公网。
+- 所有操作都要求 LuCI 会话与 CSRF token；ACL 只开放本插件需要的命令路径、`/etc/amneziawg/configs/` 文件访问以及核心更新临时目录的写入权限。
+- 核心更新只接受 amneziawg-tools 官方仓库的 Release 资产并校验 `SHA256SUMS`；上传的核心会校验 ELF 架构、版本以及可执行性，安装失败时自动恢复旧版 `awg`。
+- 配置文件写入权限为 `600`，目录权限为 `700`；页面输出全部经过转义。
+- 服务端私钥保存在 `/etc/amneziawg/srv.key`（权限 `600`），不会通过页面直接显示。
+
+## 工作原理
+
+- 前端是 `root/www/luci-static/resources/view/amneziawg/` 下的 LuCI JavaScript 视图：`theme.js` 统一主题检测，`compact.css` 提供主题变量驱动的响应式样式，`base.js` 提供共享的进程调用、格式化、对话框、翻译映射和配置解析工具。
+- 服务端后端是 `root/usr/sbin/awg-manage`（Shell），负责读写 `/etc/config/amneziawg`、生成 `awg0.setconf`、管理设备、生成配置与二维码；`awg-run` 与 `/etc/init.d/amneziawg` 负责用户态守护。
+- 核心更新由 `root/usr/share/amneziawg/tools-update.sh`（Shell，`flock` 互斥、状态与日志文件）与 `root/usr/share/rpcd/ucode/luci.amneziawg_tools`（rpcd/ucode RPC，处理上传会话与状态查询）配合完成，前端通过 `cgi-upload` 上传本地核心文件。
+- 客户端隧道通过 LuCI 的 `uci`、`network.interface` 与 `/usr/bin/awg show all` 读取状态并写入接口配置。
+- 服务端防火墙规则通过 `root/usr/share/nftables.d/` 下的 `awg.nft` 片段提供；纯配置保存在 `/etc/amneziawg/configs/`。
+- 只依赖 BusyBox 工具（`awk`、`sed`、`base64` 等）以及 `awg`、`qrencode`，不需要 Python。
+
+## 文件结构
+
+```
+luci-app-amneziawg/
+├── Makefile
+├── root/
+│   ├── etc/config/amneziawg                      # 默认服务端 UCI 配置
+│   ├── etc/init.d/amneziawg                      # 服务端启停脚本
+│   ├── etc/uci-defaults/90-amneziawg             # 创建目录、注册 ucitrack
+│   ├── lib/upgrade/keep.d/luci-app-amneziawg     # 升级保留配置
+│   ├── usr/sbin/awg-manage                       # 服务端管理后端
+│   ├── usr/sbin/awg-run                          # 用户态守护进程
+│   ├── usr/share/amneziawg/tools-update.sh       # amneziawg-tools 核心更新/上传安装脚本
+│   ├── usr/share/luci/menu.d/luci-app-amneziawg.json
+│   ├── usr/share/rpcd/acl.d/luci-app-amneziawg.json
+│   ├── usr/share/rpcd/ucode/luci.amneziawg_tools # 核心更新 rpcd/ucode 后端
+│   ├── usr/share/nftables.d/chain-*/.../awg.nft  # 服务端防火墙规则片段
+│   └── www/luci-static/resources/view/amneziawg/
+│       ├── overview.js                           # 概览：状态、服务控制、核心操作、快捷入口
+│       ├── devices.js                            # 设备：添加、启停、删除、配置与二维码
+│       ├── configs.js                            # 配置：保存、编辑、应用纯配置
+│       ├── tunnels.js                            # 隧道：创建、启停、删除、应用配置
+│       ├── base.js                               # 共享工具与配置解析
+│       ├── theme.js                              # 主题检测
+│       └── compact.css                           # 主题变量驱动的响应式样式
+├── po/
+│   ├── templates/amneziawg.pot                   # 翻译模板
+│   └── zh_Hans/amneziawg.po                      # 简体中文翻译
+├── scripts/stamp-release.sh
+├── .github/workflows/build.yml
+├── README.md / README.en.md
+└── LICENSE
+```
+
+## 依赖
+
+- 运行时：`luci-base`、`luci-proto-amneziawg`、`amneziawg-tools`、`qrencode`。
+- 服务端模式还需要用户态或内核实现（例如 `amneziawg-go`）。
+- 核心在线更新需要 `flock`、`tar`、`sha256sum`、`jsonfilter`，以及 `uclient-fetch` 或 `curl` 之一。
+- 系统自带：BusyBox 的 `awk`、`sed`、`ip`、`base64` 等基础命令。
+- 可选：`luci-theme-bootstrap`、`luci-theme-material`、`luci-theme-argon` 等主题。
+
+## 编译
+
+GitHub Actions 会在每次推送到 `main` 时分别使用 OpenWrt 24.10.8 SDK（生成 `.ipk`）和 25.12.6 SDK（生成 `.apk`），并同时生成 `luci-i18n-amneziawg-zh-cn`，最后创建同名 Release。工作流见 `.github/workflows/build.yml`。
+
+## 许可证
+
+[GPL-3.0-only](LICENSE)

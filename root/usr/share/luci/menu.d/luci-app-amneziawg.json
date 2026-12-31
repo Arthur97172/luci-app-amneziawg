@@ -1,0 +1,56 @@
+{
+	"admin/services/amneziawg": {
+		"title": "AmneziaWG",
+		"order": 60,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-amneziawg" ]
+		}
+	},
+	"admin/services/amneziawg/overview": {
+		"title": "Overview",
+		"order": 0,
+		"action": {
+			"type": "view",
+			"path": "amneziawg/overview"
+		},
+		"depends": {
+			"acl": [ "luci-app-amneziawg" ]
+		}
+	},
+	"admin/services/amneziawg/devices": {
+		"title": "Devices",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "amneziawg/devices"
+		},
+		"depends": {
+			"acl": [ "luci-app-amneziawg" ]
+		}
+	},
+	"admin/services/amneziawg/configs": {
+		"title": "Configs",
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "amneziawg/configs"
+		},
+		"depends": {
+			"acl": [ "luci-app-amneziawg" ]
+		}
+	},
+	"admin/services/amneziawg/tunnels": {
+		"title": "Tunnels",
+		"order": 3,
+		"action": {
+			"type": "view",
+			"path": "amneziawg/tunnels"
+		},
+		"depends": {
+			"acl": [ "luci-app-amneziawg" ]
+		}
+	}
+}
