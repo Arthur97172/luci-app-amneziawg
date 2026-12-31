@@ -934,6 +934,10 @@
 		width: min(760px, calc(100vw - 48px));
 		max-width: min(760px, calc(100vw - 48px));
 	}
+	#modal_overlay .modal.awg-modal--upload {
+		width: min(440px, calc(100vw - 48px));
+		max-width: min(440px, calc(100vw - 48px));
+	}
 	#modal_overlay .modal.awg-modal .awg-modal-actions > .btn {
 		flex: 0 0 auto;
 		width: auto;

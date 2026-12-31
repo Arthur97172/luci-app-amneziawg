@@ -350,7 +350,7 @@ function buildCoreCard(cfg) {
 			E('div', { 'class': 'right awg-modal-actions' }, [
 				E('button', { 'class': 'btn cbi-button-neutral', 'type': 'button', 'click': ui.hideModal }, _('Cancel')), installButton
 			])
-		], 'cbi-modal', 'awg-modal');
+		], 'cbi-modal', 'awg-modal', 'awg-modal--upload');
 	});
 	updateButton.addEventListener('click', function() { return startUpdate(false); });
 	forceButton.addEventListener('click', function() { return startUpdate(true); });
