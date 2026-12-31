@@ -167,32 +167,61 @@ return view.extend({
 				updateServer(r[0]);
 				configsValue.textContent = String((r[1] || []).length);
 				tunnels = base.getTunnels();
-				return updateTunnels(tunnels);
-			}).catch(function() {});
+				return updateTunnels(tunnels).then(function() { return r[0]; });
+			}).catch(function() { return ''; });
+		}
+
+		var serviceBusy = false;
+		var startBtn, stopBtn, restartBtn;
+
+		function setServiceBusy(busy) {
+			serviceBusy = busy;
+			[ startBtn, stopBtn, restartBtn ].forEach(function(btn) {
+				if (btn)
+					btn.disabled = busy;
+			});
 		}
 
 		function serviceAction(cmd, label) {
 			return function() {
+				if (serviceBusy)
+					return Promise.resolve();
+				setServiceBusy(true);
 				return base.manage([ cmd ]).then(function(out) {
 					var res = base.parseResult(out);
-					if (res.ok)
-						base.notify(label, 'info');
-					else
+					if (!res.ok) {
 						base.notify(res.message || base.fromError(res.code), 'danger');
-					return base.sleep(800);
-				}).then(refresh);
+						return refresh();
+					}
+					return refresh().then(function(stText) {
+						if (!stText) {
+							base.notify(_('The service status could not be verified.'), 'danger');
+							return;
+						}
+						var st = base.kv(stText);
+						var up = st.state === 'up';
+						var wantUp = cmd !== 'stop';
+						if (up === wantUp)
+							base.notify(label, 'info');
+						else if (wantUp)
+							base.notify(_('The service failed to start. Check the system log.'), 'danger');
+						else
+							base.notify(_('The service still appears to be running.'), 'danger');
+					});
+				}).then(function() { setServiceBusy(false); },
+					function() { setServiceBusy(false); });
 			};
 		}
 
-		var startBtn = E('button', {
+		startBtn = E('button', {
 			'class': 'btn cbi-button cbi-button-positive', 'type': 'button',
 			'click': serviceAction('start', _('Service started.'))
 		}, _('Start service'));
-		var stopBtn = E('button', {
+		stopBtn = E('button', {
 			'class': 'btn cbi-button cbi-button-neutral', 'type': 'button',
 			'click': serviceAction('stop', _('Service stopped.'))
 		}, _('Stop service'));
-		var restartBtn = E('button', {
+		restartBtn = E('button', {
 			'class': 'btn cbi-button cbi-button-apply', 'type': 'button',
 			'click': serviceAction('restart', _('Service restarted.'))
 		}, _('Restart service'));

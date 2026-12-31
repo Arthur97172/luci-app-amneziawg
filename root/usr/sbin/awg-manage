@@ -75,6 +75,47 @@ gen_setconf() {
 	chmod 600 "$CONF/awg0.setconf"
 }
 
+svc_up() {
+	ip link show "$IF" >/dev/null 2>&1 && $AWG show "$IF" >/dev/null 2>&1
+}
+
+svc_start() {
+	[ -x /usr/bin/amneziawg-go ] || { echo "err:no_runtime"; return 1; }
+	have_awg || { echo "err:no_tools"; return 1; }
+	[ -x "$INIT" ] || { echo "err:service_start"; return 1; }
+	"$INIT" start >/dev/null 2>&1
+	local n=0
+	while [ "$n" -lt 40 ]; do
+		svc_up && { echo "ok"; return 0; }
+		sleep 0.25
+		n=$((n + 1))
+	done
+	echo "err:service_start"
+	return 1
+}
+
+svc_stop() {
+	[ -x "$INIT" ] || { echo "err:service_stop"; return 1; }
+	"$INIT" stop >/dev/null 2>&1 || { echo "err:service_stop"; return 1; }
+	ip link show "$IF" >/dev/null 2>&1 && { echo "err:service_stop"; return 1; }
+	echo "ok"
+}
+
+svc_restart() {
+	[ -x /usr/bin/amneziawg-go ] || { echo "err:no_runtime"; return 1; }
+	have_awg || { echo "err:no_tools"; return 1; }
+	[ -x "$INIT" ] || { echo "err:service_start"; return 1; }
+	"$INIT" restart >/dev/null 2>&1
+	local n=0
+	while [ "$n" -lt 40 ]; do
+		svc_up && { echo "ok"; return 0; }
+		sleep 0.25
+		n=$((n + 1))
+	done
+	echo "err:service_start"
+	return 1
+}
+
 apply() {
 	have_awg || { echo "err:no_tools"; return 1; }
 	ensure_keys || { echo "err:genkey"; return 1; }
@@ -298,8 +339,8 @@ case "$1" in
 	qr)      cmd_qr "$2" "$3" ;;
 	route)   cmd_route "$2" "$3" ;;
 	apply)   apply; echo "ok" ;;
-	restart) [ -x "$INIT" ] && "$INIT" restart >/dev/null 2>&1; echo "ok" ;;
-	start)   [ -x "$INIT" ] && "$INIT" start >/dev/null 2>&1; echo "ok" ;;
-	stop)    [ -x "$INIT" ] && "$INIT" stop >/dev/null 2>&1; echo "ok" ;;
+	restart) svc_restart ;;
+	start)   svc_start ;;
+	stop)    svc_stop ;;
 	*) echo "usage: awg-manage {status|peers|add|del|toggle|conf|qr|route|apply|start|stop|restart}" ;;
 esac

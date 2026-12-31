@@ -5,6 +5,8 @@ IF=awg0
 D=/etc/amneziawg
 PIDF=/var/run/awg-run.pid
 
+[ -x /usr/bin/amneziawg-go ] || exit 1
+
 if [ -f "$PIDF" ]; then
 	OLD=$(cat "$PIDF" 2>/dev/null)
 	if [ -n "$OLD" ] && [ "$OLD" != "$$" ] && kill -0 "$OLD" 2>/dev/null; then

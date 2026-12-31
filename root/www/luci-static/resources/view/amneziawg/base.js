@@ -11,7 +11,7 @@
  * dialogs, translation of backend result codes and plain-config parsing.
  */
 
-var pluginVersion = 'v1.0.0-2';
+var pluginVersion = 'v1.0.0-3';
 var repositoryURL = 'https://github.com/Arthur97172/luci-app-amneziawg';
 var CONF_DIR = '/etc/amneziawg/configs';
 
@@ -94,6 +94,9 @@ function ago(ts) {
 
 var ERROR_MESSAGES = {
 	no_tools: 'AmneziaWG tools are not installed.',
+	no_runtime: 'amneziawg-go is not installed. Server mode requires it.',
+	service_start: 'The service failed to start. Check the system log.',
+	service_stop: 'The service failed to stop.',
 	invalid_name: 'Name may only contain letters, digits, underscore and dash.',
 	exists: 'A device with this name already exists.',
 	pool_full: 'The address pool is full.',

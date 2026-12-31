@@ -522,3 +522,18 @@ msgstr "请选择适用于本设备的 awg 二进制文件或 amneziawg-tools .t
 
 msgid "File SHA-256 (optional)"
 msgstr "文件 SHA-256（可选）"
+
+msgid "amneziawg-go is not installed. Server mode requires it."
+msgstr "未安装 amneziawg-go，服务端模式需要它。"
+
+msgid "The service failed to start. Check the system log."
+msgstr "服务启动失败，请查看系统日志。"
+
+msgid "The service failed to stop."
+msgstr "服务停止失败。"
+
+msgid "The service still appears to be running."
+msgstr "服务似乎仍在运行。"
+
+msgid "The service status could not be verified."
+msgstr "无法确认服务状态。"
