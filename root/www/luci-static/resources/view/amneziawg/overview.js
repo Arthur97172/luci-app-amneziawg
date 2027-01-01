@@ -14,13 +14,24 @@
 
 var TRAFFIC_POINTS = 31;
 
+function countConfigs() {
+	return L.resolveDefault(fs.list(base.CONF_DIR), null).then(function(list) {
+		if (!list)
+			return 0;
+		return list.filter(function(f) {
+			return f.type == 'file' && /\.conf$/.test(f.name);
+		}).length;
+	});
+}
+
 return view.extend({
 	load: function() {
 		uci.unload([ 'network', 'firewall' ]);
 		return Promise.all([
 			base.manage([ 'status' ]),
 			L.resolveDefault(uci.load('network'), null),
-			base.readStatus()
+			base.readStatus(),
+			countConfigs()
 		]);
 	},
 
@@ -260,6 +271,10 @@ return view.extend({
 		var tunnelsValue = E('span', {}, '—');
 		var endpointValue = E('span', { 'class': 'awg-break' }, '—');
 		var lanValue = E('code', { 'class': 'awg-code awg-break' }, '—');
+		var devicesValue = E('span', {}, '—');
+		var dnsValue = E('code', { 'class': 'awg-code awg-break' }, '—');
+		var mtuValue = E('span', {}, '—');
+		var savedConfigsValue = E('span', {}, '—');
 
 		function detailItem(label, valueEl) {
 			return E('div', { 'class': 'awg-detail-item' }, [
@@ -272,8 +287,12 @@ return view.extend({
 			E('h3', {}, [ base.icon('server'), ' ', _('Service details') ]),
 			E('div', { 'class': 'awg-detail-grid' }, [
 				detailItem(_('Address'), addrValue),
-				detailItem(_('Endpoint'), endpointValue),
+				detailItem(_('DNS'), dnsValue),
 				detailItem(_('LAN subnet'), lanValue),
+				detailItem(_('Device count'), devicesValue),
+				detailItem(_('Endpoint'), endpointValue),
+				detailItem(_('MTU'), mtuValue),
+				detailItem(_('Saved configs'), savedConfigsValue),
 				detailItem(_('Client tunnels'), tunnelsValue)
 			])
 		]);
@@ -342,6 +361,13 @@ return view.extend({
 				? st.endpoint_host + (st.port ? ':' + st.port : '')
 				: '—';
 			lanValue.textContent = st.lan_cidr || '—';
+			devicesValue.textContent = st.peers != null && st.peers !== '' ? String(st.peers) : '—';
+			dnsValue.textContent = st.dns || '—';
+			mtuValue.textContent = st.mtu ? String(st.mtu) : '—';
+		}
+
+		function paintSavedConfigs(n) {
+			savedConfigsValue.textContent = String(parseInt(n, 10) || 0);
 		}
 
 		/* ---------------- resources ---------------- */
@@ -602,11 +628,16 @@ return view.extend({
 		}
 
 		function refreshSlow() {
-			return L.resolveDefault(uci.load('network'), null).then(function() {
-				return base.readStatus();
-			}).then(function(status) {
-				paintTunnels(status || {});
-			}).catch(function() {});
+			return Promise.all([
+				L.resolveDefault(uci.load('network'), null).then(function() {
+					return base.readStatus();
+				}).then(function(status) {
+					paintTunnels(status || {});
+				}).catch(function() {}),
+				countConfigs().then(function(n) {
+					paintSavedConfigs(n);
+				}).catch(function() {})
+			]);
 		}
 
 		/* ---------------- service actions ---------------- */
@@ -695,6 +726,7 @@ return view.extend({
 		/* ---------------- initial state and polling ---------------- */
 
 		paintStatus(base.kv(data[0] || ''));
+		paintSavedConfigs(data[3] || 0);
 		paintTunnels(data[2] || {});
 
 		poll.add(refreshStatus, 3);

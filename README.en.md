@@ -72,7 +72,7 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 - Service control: Tailscale-style power and restart buttons; after starting / stopping / restarting the real service state is verified again and failures are reported. The running / not running indicator sits below the buttons.
 - Four cards in one row: service control, AmneziaWG version (Tools version, Core version amneziawg-go, LuCI plugin; click to open Install & Deploy), AmneziaWG CPU and AmneziaWG memory (ring charts; CPU is live usage of the amneziawg-go process, memory is its resident set size).
 - AmneziaWG traffic: current download / upload rates, totals since this run, and a 90-second dual line chart with mouse or touch hover for any point.
-- Server details: interface address, endpoint, LAN subnet and client tunnels; folds automatically on narrow phone screens.
+- Server details: interface address, DNS, LAN subnet, device count, endpoint, MTU, saved config count and client tunnels; folds automatically on narrow phone screens.
 - Status refreshes every 3 seconds; tunnel and config counts refresh every 10 seconds.
 
 ### Install & Deploy
@@ -210,6 +210,7 @@ On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.i
 
 ## Version history
 
+- **v1.6.2**: Added device count, DNS, MTU and saved config count to Basic info → Server details, placed before client tunnels.
 - **v1.6.1**: Restore defaults now asks for confirmation and automatically saves and applies the default server and obfuscation settings; fixed the save error when the default endpoint is empty.
 - **v1.6.0**: Fresh installations automatically create a default `sample` device with unique random keys, adapt the LAN DNS / subnet and a detectable public endpoint, and allow the WAN UDP port so users can connect by scanning its QR code; existing setups with devices are not modified.
 - **v1.5.5**: Added a Restore defaults button under Node settings → Basic settings that resets the server and obfuscation parameters to their defaults.

@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.6.1\n"
+"Project-Id-Version: luci-app-amneziawg 1.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
-"POT-Creation-Date: 2026-12-31 00:00+0000\n"
-"PO-Revision-Date: 2026-12-31 00:00+0000\n"
+"POT-Creation-Date: 2027-01-01 00:00+0000\n"
+"PO-Revision-Date: 2027-01-01 00:00+0000\n"
 "Last-Translator: Arthur97172 <Arthur97172@users.noreply.github.com>\n"
 "Language-Team: Simplified Chinese\n"
 "Language: zh_Hans\n"
@@ -269,7 +269,7 @@ msgid "Listen port"
 msgstr "监听端口"
 
 msgid "MTU"
-msgstr "最大传输单元"
+msgstr "MTU"
 
 msgid "Server public key"
 msgstr "服务端公钥"
@@ -1092,3 +1092,9 @@ msgstr "传输数据包的魔数头标识（H3）。"
 
 msgid "Magic header for cookie reply packets (H4)."
 msgstr "Cookie 回复包的魔数头标识（H4）。"
+
+msgid "Device count"
+msgstr "设备数"
+
+msgid "Saved configs"
+msgstr "已保存配置数"
