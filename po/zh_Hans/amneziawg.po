@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.5.4\n"
+"Project-Id-Version: luci-app-amneziawg 1.5.5\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -993,6 +993,12 @@ msgstr "服务端"
 
 msgid "Save settings"
 msgstr "保存设置"
+
+msgid "Restore defaults"
+msgstr "恢复默认"
+
+msgid "Defaults restored. Click Save settings to apply."
+msgstr "已恢复默认值，请点击「保存设置」使其生效。"
 
 msgid "Settings saved."
 msgstr "设置已保存。"

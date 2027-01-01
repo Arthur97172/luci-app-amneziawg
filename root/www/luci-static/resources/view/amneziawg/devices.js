@@ -181,6 +181,20 @@ return view.extend({
 			return formField(d[1], obfInputs[d[0]], d[3]);
 		});
 
+		var restoreDefaultsBtn = E('button', {
+			'class': 'btn cbi-button cbi-button-neutral', 'type': 'button',
+			'click': function() {
+				fAddress.value = '10.66.66.1';
+				fPort.value = '51820';
+				fMtu.value = '1380';
+				fEndpoint.value = '';
+				fDns.value = '192.168.50.1';
+				fLan.value = '192.168.50.0/24';
+				obfDefs.forEach(function(d) { obfInputs[d[0]].value = d[2]; });
+				base.notify(_('Defaults restored. Click Save settings to apply.'), 'info');
+			}
+		}, _('Restore defaults'));
+
 		var saveSettingsBtn = E('button', {
 			'class': 'btn cbi-button cbi-button-apply', 'type': 'button',
 			'click': function() {
@@ -224,7 +238,7 @@ return view.extend({
 						E('h4', { 'class': 'awg-form-section-title' }, _('Obfuscation')),
 						E('div', { 'class': 'awg-form-grid awg-form-grid--3' }, obfFields)
 					]),
-					E('div', { 'class': 'awg-form-actions' }, [ saveSettingsBtn ])
+					E('div', { 'class': 'awg-form-actions' }, [ saveSettingsBtn, restoreDefaultsBtn ])
 				])
 			])
 		]);
