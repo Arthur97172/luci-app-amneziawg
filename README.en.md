@@ -210,6 +210,7 @@ On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.i
 
 ## Version history
 
+- **v1.6.1**: Restore defaults now asks for confirmation and automatically saves and applies the default server and obfuscation settings; fixed the save error when the default endpoint is empty.
 - **v1.6.0**: Fresh installations automatically create a default `sample` device with unique random keys, adapt the LAN DNS / subnet and a detectable public endpoint, and allow the WAN UDP port so users can connect by scanning its QR code; existing setups with devices are not modified.
 - **v1.5.5**: Added a Restore defaults button under Node settings → Basic settings that resets the server and obfuscation parameters to their defaults.
 - **v1.5.4**: Fixed squeezed columns and hidden headers in Tunnel config → Tunnel list on narrower screens, moved the Apply button into the Actions column, and removed the duplicate config name in the Config column.

@@ -188,14 +188,32 @@ return view.extend({
 		var restoreDefaultsBtn = E('button', {
 			'class': 'btn cbi-button cbi-button-neutral', 'type': 'button',
 			'click': function() {
-				fAddress.value = '10.66.66.1';
-				fPort.value = '51820';
-				fMtu.value = '1380';
-				fEndpoint.value = '';
-				fDns.value = '192.168.50.1';
-				fLan.value = '192.168.50.0/24';
-				obfDefs.forEach(function(d) { obfInputs[d[0]].value = d[2]; });
-				base.notify(_('Defaults restored. Click Save settings to apply.'), 'info');
+				if (restoreDefaultsBtn.disabled)
+					return;
+				base.confirmDialog(
+					_('Restore default settings?'),
+					_('Restore server and obfuscation settings to their default values? This will save and apply the changes immediately.'),
+					_('Restore defaults')
+				).then(function(ok) {
+					if (!ok)
+						return;
+					restoreDefaultsBtn.disabled = true;
+					saveSettingsBtn.disabled = true;
+					var args = [ 'settings',
+						'10.66.66.1', '51820', '1380', '', '192.168.50.1', '192.168.50.0/24' ];
+					obfDefs.forEach(function(d) { args.push(d[2]); });
+					return base.manage(args).then(function(out) {
+						restoreDefaultsBtn.disabled = false;
+						saveSettingsBtn.disabled = false;
+						var res = base.parseResult(out);
+						if (!res.ok) {
+							base.notifyResult(out);
+							return;
+						}
+						base.notify(_('Default settings restored and saved.'), 'info');
+						return self.refresh();
+					});
+				});
 			}
 		}, _('Restore defaults'));
 

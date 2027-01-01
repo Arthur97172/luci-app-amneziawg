@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.6.0\n"
+"Project-Id-Version: luci-app-amneziawg 1.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-31 00:00+0000\n"
 "PO-Revision-Date: 2026-12-31 00:00+0000\n"
@@ -997,8 +997,14 @@ msgstr "保存设置"
 msgid "Restore defaults"
 msgstr "恢复默认"
 
-msgid "Defaults restored. Click Save settings to apply."
-msgstr "已恢复默认值，请点击「保存设置」使其生效。"
+msgid "Restore default settings?"
+msgstr "恢复默认设置？"
+
+msgid "Restore server and obfuscation settings to their default values? This will save and apply the changes immediately."
+msgstr "确定将服务器和混淆参数恢复为默认值吗？恢复后会立即保存并应用配置。"
+
+msgid "Default settings restored and saved."
+msgstr "已恢复默认设置并保存。"
 
 msgid "Settings saved."
 msgstr "设置已保存。"

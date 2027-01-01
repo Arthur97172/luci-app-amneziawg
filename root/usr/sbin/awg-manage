@@ -514,10 +514,12 @@ cmd_settings() {
 	is_uint "$port" && [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || { echo "err:bad_port"; return 1; }
 	is_uint "$mtu" && [ "$mtu" -ge 576 ] && [ "$mtu" -le 9000 ] || { echo "err:bad_mtu"; return 1; }
 
-	case "$endpoint" in
-		''|-*|.*|*[!A-Za-z0-9._-]*) echo "err:bad_endpoint"; return 1 ;;
-	esac
-	[ "${#endpoint}" -le 253 ] || { echo "err:bad_endpoint"; return 1; }
+	if [ -n "$endpoint" ]; then
+		case "$endpoint" in
+			-*|.*|*[!A-Za-z0-9._-]*) echo "err:bad_endpoint"; return 1 ;;
+		esac
+		[ "${#endpoint}" -le 253 ] || { echo "err:bad_endpoint"; return 1; }
+	fi
 
 	dns_list=$(printf '%s' "$dns" | tr ',' ' ' | tr -s ' \t' ' ')
 	[ -n "$dns_list" ] || { echo "err:bad_dns"; return 1; }
