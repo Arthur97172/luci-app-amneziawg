@@ -207,6 +207,25 @@ luci-app-amneziawg/
 
 On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.ipk`) and the 25.12.6 SDK (`.apk`), also builds `luci-i18n-amneziawg-zh-cn`, and creates a release with the same version tag. See `.github/workflows/build.yml`.
 
+## Version history
+
+- **v1.5.3**: Enlarged the device config QR code, added a 4-module quiet zone and crisp edges, fixing recognition by AmneziaWG / AmneziaVPN scanners on phones.
+- **v1.5.2**: Narrowed the upload tool and manual core upload dialogs under Install & Deploy.
+- **v1.5.1**: Refined dialog widths for device config, add tunnel, and add / edit config; added mobile bottom-sheet support; added descriptions for all 9 obfuscation parameters; added an interface screenshot to the README.
+- **v1.5.0**: Added the server settings form under Node settings → Basic settings, random server public key generation, and a more compact service details view.
+- **v1.4.2**: Removed system package dependencies on `amneziawg-tools`, `luci-proto-amneziawg` and `kmod-amneziawg`; runtime components are now installed and updated by the plugin itself.
+- **v1.4.1**: Left-aligned the tab bar and refined service control interactions.
+- **v1.4.0**: Added AmneziaWG CPU / memory ring charts and service details.
+- **v1.3.4**: Aligned page width with the Tailscale-style layout.
+- **v1.3.3**: Preserved configuration and sessions during self-update.
+- **v1.3.2**: Fixed QR code, dialog alignment and tab switching flicker issues.
+- **v1.3.1**: Renamed section labels.
+- **v1.3.0**: Added domestic DNS options and key generation.
+- **v1.2.2**: Added a structured config editor.
+- **v1.2.1**: Unified page layout and fixed tab bar rendering.
+- **v1.2.0**: Merged Tunnel config and added a Tailscale-style Runtime log page.
+- **v1.1.0**: Added a Tailscale-style overview page and the Install & Deploy page.
+
 ## License
 
 [GPL-3.0-only](LICENSE)
