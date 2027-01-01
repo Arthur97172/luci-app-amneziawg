@@ -53,6 +53,9 @@
 				"/usr/sbin/awg-manage add *": [
 					"exec"
 				],
+				"/usr/sbin/awg-manage ensure_sample": [
+					"exec"
+				],
 				"/usr/sbin/awg-manage del *": [
 					"exec"
 				],

@@ -8,7 +8,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-amneziawg
-PKG_VERSION:=1.5.5
+PKG_VERSION:=1.6.0
 PKG_RELEASE:=1
 
 PKG_LICENSE:=GPL-3.0-only
@@ -158,6 +158,11 @@ fi
 # generated server keys are left in place so no user data is lost.
 rm -f /etc/config/amneziawg /etc/config/amneziawg-opkg
 rm -f /etc/config/amneziawg.apk-new
+if uci -q get firewall.amneziawg_wan >/dev/null 2>&1; then
+	uci -q delete firewall.amneziawg_wan
+	uci -q commit firewall
+	[ -x /etc/init.d/firewall ] && /etc/init.d/firewall reload >/dev/null 2>&1
+fi
 
 rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*
 rm -f /tmp/luci-modulecache/*

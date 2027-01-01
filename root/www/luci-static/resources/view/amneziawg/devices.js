@@ -47,10 +47,12 @@ function copyText(text) {
 
 return view.extend({
 	load: function() {
-		return Promise.all([
-			base.manage([ 'status' ]),
-			base.manage([ 'peers' ])
-		]);
+		return base.manage([ 'ensure_sample' ]).then(function() {
+			return Promise.all([
+				base.manage([ 'status' ]),
+				base.manage([ 'peers' ])
+			]);
+		});
 	},
 
 	render: function(data) {
@@ -63,10 +65,12 @@ return view.extend({
 
 	refresh: function() {
 		var self = this;
-		return Promise.all([
-			base.manage([ 'status' ]),
-			base.manage([ 'peers' ])
-		]).then(function(r) {
+		return base.manage([ 'ensure_sample' ]).then(function() {
+			return Promise.all([
+				base.manage([ 'status' ]),
+				base.manage([ 'peers' ])
+			]);
+		}).then(function(r) {
 			self.status = base.kv(r[0]);
 			self.peers = parsePeers(r[1]);
 			self.draw();

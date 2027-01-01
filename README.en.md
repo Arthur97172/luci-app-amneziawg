@@ -87,6 +87,7 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 - Basic settings: configure the server tunnel address, listen port, MTU, endpoint, DNS, LAN subnet and obfuscation parameters (Jc, Jmin, Jmax, S1, S2, H1–H4, each with a description), view the read-only server public key and generate a new random key with one click; key regeneration asks for confirmation and all clients must re-import a new config afterwards.
 - Server device list: name, automatically assigned IP address, routing mode (Full / Split), last handshake, RX and TX traffic.
 - Add device: enter a name and purpose; the next free IP, keys and preshared key are generated automatically.
+- Default sample device: on a fresh installation, the first visit to the page with tools installed automatically creates `sample` (Full routing, unique random keys) and adapts the LAN DNS / subnet, a detectable public IPv4 endpoint, and the WAN UDP firewall rule; scan its QR code directly to connect (if WAN is private or behind CGNAT, enter a public domain / IP and forward the port on the upstream router first).
 - **Config / QR** dialog: view and copy the complete client config, show a QR code that AmneziaVPN imports with "Import from QR code", and switch between Full and Split mode.
 - Enable / disable and delete devices (with confirmation), plus manual refresh.
 
@@ -113,8 +114,8 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 
 1. On first use, open **Install & Deploy** and click **Update tools** and **Update core** to install `amneziawg-tools` and `amneziawg-go`, then start the service from **Basic info**.
 2. Open **Node settings** → **Basic settings** and fill in the tunnel address, listen port, MTU, endpoint, DNS, LAN subnet and obfuscation parameters as needed, then save; if you regenerate the server key, all clients must re-import a new config.
-3. In the device list on the same page, enter a device name, pick **Full** or **Split** and click **Add and generate config**.
-4. Click **Config / QR** on the device row and scan the QR code with AmneziaVPN on the phone, or copy the config text manually.
+3. A fresh installation creates a `sample` device automatically, so you can skip to the next step; to add more devices, enter a device name in the device list, pick **Full** or **Split** and click **Add and generate config**.
+4. Click **Config / QR** on the device row (for example `sample`) and scan the QR code with AmneziaVPN on the phone, or copy the config text manually.
 5. Use **Disable** to pause a device and **Delete** when it is no longer needed.
 
 ### Client side (Tunnel config)
@@ -209,6 +210,7 @@ On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.i
 
 ## Version history
 
+- **v1.6.0**: Fresh installations automatically create a default `sample` device with unique random keys, adapt the LAN DNS / subnet and a detectable public endpoint, and allow the WAN UDP port so users can connect by scanning its QR code; existing setups with devices are not modified.
 - **v1.5.5**: Added a Restore defaults button under Node settings → Basic settings that resets the server and obfuscation parameters to their defaults.
 - **v1.5.4**: Fixed squeezed columns and hidden headers in Tunnel config → Tunnel list on narrower screens, moved the Apply button into the Actions column, and removed the duplicate config name in the Config column.
 - **v1.5.3**: Enlarged the device config QR code, added a 4-module quiet zone and crisp edges, fixing recognition by AmneziaWG / AmneziaVPN scanners on phones.

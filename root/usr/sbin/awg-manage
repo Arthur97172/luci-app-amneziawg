@@ -10,6 +10,7 @@ SRVPUB=$CONF/srv.pub
 IF=awg0
 AWG=/usr/bin/awg
 INIT=/etc/init.d/amneziawg
+FW_INIT=/etc/init.d/firewall
 
 . /lib/functions.sh
 
@@ -284,6 +285,106 @@ peer_route() {
 
 sanitize() { printf '%s' "$1" | tr -cd 'A-Za-z0-9_-' | cut -c1-24; }
 
+is_public_ipv4() {
+	is_ipv4 "$1" || return 1
+	printf '%s\n' "$1" | awk -F. '{ if ($1==0||$1==10||$1==127||$1>=224||($1==100&&$2>=64&&$2<=127)||($1==169&&$2==254)||($1==172&&$2>=16&&$2<=31)||($1==192&&$2==168)) exit 1; exit 0 }'
+}
+
+detect_endpoint() {
+	local d ip
+	if [ -r /lib/functions/network.sh ]; then
+		. /lib/functions/network.sh
+		network_find_wan d 2>/dev/null || d=""
+		if [ -n "$d" ]; then
+			network_get_ipaddr ip "$d" 2>/dev/null || ip=""
+			is_public_ipv4 "$ip" && { echo "$ip"; return 0; }
+		fi
+	fi
+	ip=$(ip -4 route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')
+	is_public_ipv4 "$ip" && { echo "$ip"; return 0; }
+	return 1
+}
+
+detect_lan() {
+	local dev ip cidr
+	dev=$(uci -q get network.lan.device)
+	[ -z "$dev" ] && dev=$(uci -q get network.lan.ifname)
+	[ -z "$dev" ] && dev=br-lan
+	ip=$(ip -4 -o addr show dev "$dev" 2>/dev/null | awk 'NR==1{split($4,a,"/"); print a[1]}')
+	is_ipv4 "$ip" || return 1
+	cidr=$(ip -4 route show dev "$dev" 2>/dev/null | awk '{print $1; exit}')
+	case "$cidr" in */*) ;; *) cidr="" ;; esac
+	echo "$ip ${cidr:-$ip/24}"
+}
+
+ensure_fw_rule() {
+	local port cur
+	port=$(val port 51820)
+	uci -q show firewall >/dev/null 2>&1 || return 0
+	if ! uci -q get firewall.amneziawg_wan >/dev/null 2>&1; then
+		uci set firewall.amneziawg_wan=rule
+		uci set firewall.amneziawg_wan.name='Allow-AmneziaWG'
+		uci set firewall.amneziawg_wan.src='wan'
+		uci set firewall.amneziawg_wan.proto='udp'
+		uci set firewall.amneziawg_wan.dest_port="$port"
+		uci set firewall.amneziawg_wan.target='ACCEPT'
+		uci commit firewall
+		[ -x "$FW_INIT" ] && "$FW_INIT" reload >/dev/null 2>&1
+		return 0
+	fi
+	cur=$(uci -q get firewall.amneziawg_wan.dest_port)
+	if [ "$cur" != "$port" ] || [ "$(uci -q get firewall.amneziawg_wan.src)" != "wan" ]; then
+		uci set firewall.amneziawg_wan.src='wan'
+		uci set firewall.amneziawg_wan.proto='udp'
+		uci set firewall.amneziawg_wan.dest_port="$port"
+		uci set firewall.amneziawg_wan.target='ACCEPT'
+		uci commit firewall
+		[ -x "$FW_INIT" ] && "$FW_INIT" reload >/dev/null 2>&1
+	fi
+	return 0
+}
+
+ensure_sample() {
+	local out lan_ip lan_cidr endpoint
+	[ "$(uci -q get amneziawg.server.sample_initialized)" = "1" ] && { echo "ok:done"; return 0; }
+	have_awg || { echo "ok:no_tools"; return 0; }
+	uci -q get amneziawg.server >/dev/null 2>&1 || uci set amneziawg.server=server
+
+	if uci -q show amneziawg | grep -q '=peer'; then
+		uci set amneziawg.server.sample_initialized=1
+		uci commit amneziawg
+		echo "ok:existing"
+		return 0
+	fi
+
+	lan_ip=""; lan_cidr=""
+	if [ "$(cfg dns)" = "192.168.50.1" ] || [ "$(cfg lan_cidr)" = "192.168.50.0/24" ]; then
+		set -- $(detect_lan)
+		lan_ip="$1"; lan_cidr="$2"
+		if is_ipv4 "$lan_ip"; then
+			[ "$(cfg dns)" = "192.168.50.1" ] && uci set "amneziawg.server.dns=$lan_ip"
+			if [ "$(cfg lan_cidr)" = "192.168.50.0/24" ] && [ -n "$lan_cidr" ]; then
+				uci set "amneziawg.server.lan_cidr=$lan_cidr"
+			fi
+		fi
+	fi
+	if [ -z "$(cfg endpoint_host)" ]; then
+		endpoint=$(detect_endpoint 2>/dev/null)
+		[ -n "$endpoint" ] && uci set "amneziawg.server.endpoint_host=$endpoint"
+	fi
+	ensure_keys || { echo "err:genkey"; return 1; }
+	uci commit amneziawg
+	out=$(cmd_add sample full)
+	case "$out" in
+		ok:*) ;;
+		*) echo "$out"; return 1 ;;
+	esac
+	uci set amneziawg.server.sample_initialized=1
+	uci commit amneziawg
+	ensure_fw_rule
+	echo "ok:sample"
+}
+
 cmd_add() {
 	local name priv psk ip base prefix used next rmode
 	rmode="$2"
@@ -454,6 +555,7 @@ cmd_settings() {
 	uci set "amneziawg.server.h3=$h3"
 	uci set "amneziawg.server.h4=$h4"
 	uci commit amneziawg
+	ensure_fw_rule
 
 	if have_awg; then
 		out=$(apply)
@@ -500,6 +602,7 @@ case "$1" in
 	status)  cmd_status ;;
 	peers)   cmd_peers ;;
 	add)     cmd_add "$2" "$3" ;;
+	ensure_sample) ensure_sample ;;
 	del)     cmd_del "$2" ;;
 	toggle)  cmd_toggle "$2" ;;
 	conf)    cmd_conf "$2" "$3" ;;
@@ -511,5 +614,5 @@ case "$1" in
 	restart) svc_restart ;;
 	start)   svc_start ;;
 	stop)    svc_stop ;;
-	*) echo "usage: awg-manage {status|peers|add|del|toggle|conf|qr|route|settings|keygen|apply|start|stop|restart}" ;;
+	*) echo "usage: awg-manage {status|peers|add|ensure_sample|del|toggle|conf|qr|route|settings|keygen|apply|start|stop|restart}" ;;
 esac
