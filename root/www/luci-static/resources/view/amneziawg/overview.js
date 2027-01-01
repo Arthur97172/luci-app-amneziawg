@@ -357,9 +357,7 @@ return view.extend({
 
 		function paintDetails(st) {
 			addrValue.textContent = st.addr || '—';
-			endpointValue.textContent = st.endpoint_host
-				? st.endpoint_host + (st.port ? ':' + st.port : '')
-				: '—';
+			endpointValue.textContent = base.formatEndpoint(st.endpoint_host, st.port) || '—';
 			lanValue.textContent = st.lan_cidr || '—';
 			devicesValue.textContent = st.peers != null && st.peers !== '' ? String(st.peers) : '—';
 			dnsValue.textContent = st.dns || '—';

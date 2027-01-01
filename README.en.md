@@ -84,10 +84,10 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 
 ### Node settings
 
-- Basic settings: configure the server tunnel address, listen port, MTU, endpoint, DNS, LAN subnet and obfuscation parameters (Jc, Jmin, Jmax, S1, S2, H1–H4, each with a description), view the read-only server public key and generate a new random key with one click; key regeneration asks for confirmation and all clients must re-import a new config afterwards.
+- Basic settings: configure the server tunnel address, listen port, MTU, endpoint (supports public domain, IPv4 or IPv6 address; IPv6 is automatically bracketed in client configs), DNS, LAN subnet and obfuscation parameters (Jc, Jmin, Jmax, S1, S2, H1–H4, each with a description), view the read-only server public key and generate a new random key with one click; key regeneration asks for confirmation and all clients must re-import a new config afterwards.
 - Server device list: name, automatically assigned IP address, routing mode (Full / Split), last handshake, RX and TX traffic.
 - Add device: enter a name and purpose; the next free IP, keys and preshared key are generated automatically.
-- Default sample device: on a fresh installation, the first visit to the page with tools installed automatically creates `sample` (Full routing, unique random keys) and adapts the LAN DNS / subnet, a detectable public IPv4 endpoint, and the WAN UDP firewall rule; scan its QR code directly to connect (if WAN is private or behind CGNAT, enter a public domain / IP and forward the port on the upstream router first).
+- Default sample device: on a fresh installation, the first visit to the page with tools installed automatically creates `sample` (Full routing, unique random keys) and adapts the LAN DNS / subnet, a detectable public IPv4 / IPv6 endpoint, and the WAN UDP firewall rule; scan its QR code directly to connect (if WAN is private or behind CGNAT, enter a public domain / IPv4 / IPv6 address and forward the port on the upstream router first).
 - **Config / QR** dialog: view and copy the complete client config, show a QR code that AmneziaVPN imports with "Import from QR code", and switch between Full and Split mode.
 - Enable / disable and delete devices (with confirmation), plus manual refresh.
 
@@ -113,7 +113,7 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 ### Server side (Node settings)
 
 1. On first use, open **Install & Deploy** and click **Update tools** and **Update core** to install `amneziawg-tools` and `amneziawg-go`, then start the service from **Basic info**.
-2. Open **Node settings** → **Basic settings** and fill in the tunnel address, listen port, MTU, endpoint, DNS, LAN subnet and obfuscation parameters as needed, then save; if you regenerate the server key, all clients must re-import a new config.
+2. Open **Node settings** → **Basic settings** and fill in the tunnel address, listen port, MTU, endpoint (public domain, IPv4 or IPv6 address), DNS, LAN subnet and obfuscation parameters as needed, then save; if you regenerate the server key, all clients must re-import a new config.
 3. A fresh installation creates a `sample` device automatically, so you can skip to the next step; to add more devices, enter a device name in the device list, pick **Full** or **Split** and click **Add and generate config**.
 4. Click **Config / QR** on the device row (for example `sample`) and scan the QR code with AmneziaVPN on the phone, or copy the config text manually.
 5. Use **Disable** to pause a device and **Delete** when it is no longer needed.
@@ -210,6 +210,7 @@ On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.i
 
 ## Version history
 
+- **v1.6.3**: Added IPv6 support for the server endpoint (raw or bracketed IPv6 input, normalized on save); client configs use `[IPv6]:port`, server details brackets IPv6 addresses, and public IPv6 auto-detection is supported.
 - **v1.6.2**: Added device count, DNS, MTU and saved config count to Basic info → Server details, placed before client tunnels.
 - **v1.6.1**: Restore defaults now asks for confirmation and automatically saves and applies the default server and obfuscation settings; fixed the save error when the default endpoint is empty.
 - **v1.6.0**: Fresh installations automatically create a default `sample` device with unique random keys, adapt the LAN DNS / subnet and a detectable public endpoint, and allow the WAN UDP port so users can connect by scanning its QR code; existing setups with devices are not modified.

@@ -289,7 +289,7 @@ return view.extend({
 				),
 				E('td', { 'class': 'td', 'data-label': _('Endpoint') },
 					st.endpoint || (peers[0] && peers[0].endpoint_host
-						? peers[0].endpoint_host + ':' + (peers[0].endpoint_port || '')
+						? base.formatEndpoint(peers[0].endpoint_host, peers[0].endpoint_port) || '—'
 						: '—')),
 				E('td', { 'class': 'td', 'data-label': _('Last handshake') }, hs),
 				E('td', { 'class': 'td', 'data-label': _('RX / TX') },
