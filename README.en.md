@@ -72,7 +72,7 @@ Uninstalling stops the service and deletes `/etc/config/amneziawg`, then signs o
 - Service control: Tailscale-style power and restart buttons; after starting / stopping / restarting the real service state is verified again and failures are reported. The running / not running indicator sits below the buttons.
 - Four cards in one row: service control, AmneziaWG version (Tools version, Core version amneziawg-go, LuCI plugin; click to open Install & Deploy), AmneziaWG CPU and AmneziaWG memory (ring charts; CPU is live usage of the amneziawg-go process, memory is its resident set size).
 - AmneziaWG traffic: current download / upload rates, totals since this run, and a 90-second dual line chart with mouse or touch hover for any point.
-- Server details: interface address, DNS, LAN subnet, device count, endpoint, MTU, saved config count and client tunnels; folds automatically on narrow phone screens.
+- Server details: interface address, DNS, LAN subnet, device count, endpoint, MTU, saved config count and client tunnels; click a label to hide or show its value (shown as `********`), and it folds automatically on narrow phone screens.
 - Status refreshes every 3 seconds; tunnel and config counts refresh every 10 seconds.
 
 ### Install & Deploy
@@ -210,6 +210,7 @@ On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.i
 
 ## Version history
 
+- **v1.6.4**: In Basic info → Server details, clicking a label now hides or shows its value (shown as `********`).
 - **v1.6.3**: Added IPv6 support for the server endpoint (raw or bracketed IPv6 input, normalized on save); client configs use `[IPv6]:port`, server details brackets IPv6 addresses, and public IPv6 auto-detection is supported.
 - **v1.6.2**: Added device count, DNS, MTU and saved config count to Basic info → Server details, placed before client tunnels.
 - **v1.6.1**: Restore defaults now asks for confirmation and automatically saves and applies the default server and obfuscation settings; fixed the save error when the default endpoint is empty.

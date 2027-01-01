@@ -276,24 +276,54 @@ return view.extend({
 		var mtuValue = E('span', {}, '—');
 		var savedConfigsValue = E('span', {}, '—');
 
-		function detailItem(label, valueEl) {
-			return E('div', { 'class': 'awg-detail-item' }, [
-				E('span', { 'class': 'awg-detail-label' }, label),
-				E('div', { 'class': 'awg-detail-value' }, [ valueEl ])
-			]);
+		var detailItems = {};
+
+		function renderDetail(item) {
+			item.el.textContent = item.hidden ? '********' : item.raw;
+			item.labelEl.classList.toggle('is-hidden', item.hidden);
+			item.labelEl.setAttribute('aria-pressed', item.hidden ? 'true' : 'false');
+			item.labelEl.title = item.hidden ? _('Click to show') : _('Click to hide');
+			item.valueWrap.classList.toggle('is-masked', item.hidden);
+		}
+
+		function setDetail(key, value) {
+			var item = detailItems[key];
+			if (!item)
+				return;
+			item.raw = value == null || value === '' ? '—' : String(value);
+			renderDetail(item);
+		}
+
+		function detailItem(key, label, valueEl) {
+			var item = { key: key, el: valueEl, raw: '—', hidden: false };
+			var labelEl = E('button', {
+				'type': 'button',
+				'class': 'awg-detail-label awg-detail-label-btn',
+				'aria-pressed': 'false',
+				'title': _('Click to hide')
+			}, label);
+			var valueWrap = E('div', { 'class': 'awg-detail-value' }, [ valueEl ]);
+			labelEl.addEventListener('click', function() {
+				item.hidden = !item.hidden;
+				renderDetail(item);
+			});
+			item.labelEl = labelEl;
+			item.valueWrap = valueWrap;
+			detailItems[key] = item;
+			return E('div', { 'class': 'awg-detail-item' }, [ labelEl, valueWrap ]);
 		}
 
 		var detailsCard = E('section', { 'class': 'awg-card awg-glass awg-details-card' }, [
 			E('h3', {}, [ base.icon('server'), ' ', _('Service details') ]),
 			E('div', { 'class': 'awg-detail-grid' }, [
-				detailItem(_('Address'), addrValue),
-				detailItem(_('DNS'), dnsValue),
-				detailItem(_('LAN subnet'), lanValue),
-				detailItem(_('Device count'), devicesValue),
-				detailItem(_('Endpoint'), endpointValue),
-				detailItem(_('MTU'), mtuValue),
-				detailItem(_('Saved configs'), savedConfigsValue),
-				detailItem(_('Client tunnels'), tunnelsValue)
+				detailItem('addr', _('Address'), addrValue),
+				detailItem('dns', _('DNS'), dnsValue),
+				detailItem('lan', _('LAN subnet'), lanValue),
+				detailItem('devices', _('Device count'), devicesValue),
+				detailItem('endpoint', _('Endpoint'), endpointValue),
+				detailItem('mtu', _('MTU'), mtuValue),
+				detailItem('saved', _('Saved configs'), savedConfigsValue),
+				detailItem('tunnels', _('Client tunnels'), tunnelsValue)
 			])
 		]);
 
@@ -356,16 +386,16 @@ return view.extend({
 		}
 
 		function paintDetails(st) {
-			addrValue.textContent = st.addr || '—';
-			endpointValue.textContent = base.formatEndpoint(st.endpoint_host, st.port) || '—';
-			lanValue.textContent = st.lan_cidr || '—';
-			devicesValue.textContent = st.peers != null && st.peers !== '' ? String(st.peers) : '—';
-			dnsValue.textContent = st.dns || '—';
-			mtuValue.textContent = st.mtu ? String(st.mtu) : '—';
+			setDetail('addr', st.addr || '—');
+			setDetail('endpoint', base.formatEndpoint(st.endpoint_host, st.port) || '—');
+			setDetail('lan', st.lan_cidr || '—');
+			setDetail('devices', st.peers != null && st.peers !== '' ? String(st.peers) : '—');
+			setDetail('dns', st.dns || '—');
+			setDetail('mtu', st.mtu ? String(st.mtu) : '—');
 		}
 
 		function paintSavedConfigs(n) {
-			savedConfigsValue.textContent = String(parseInt(n, 10) || 0);
+			setDetail('saved', String(parseInt(n, 10) || 0));
 		}
 
 		/* ---------------- resources ---------------- */
@@ -622,7 +652,7 @@ return view.extend({
 			var upCount = tunnels.filter(function(t) {
 				return status[t['.name']] && status[t['.name']].up;
 			}).length;
-			tunnelsValue.textContent = '%d / %d %s'.format(upCount, tunnels.length, _('up'));
+			setDetail('tunnels', '%d / %d %s'.format(upCount, tunnels.length, _('up')));
 		}
 
 		function refreshSlow() {
