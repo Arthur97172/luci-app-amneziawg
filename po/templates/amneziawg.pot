@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.5.2\n"
+"Project-Id-Version: luci-app-amneziawg 1.5.3\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2026-12-30 00:00+0000\n"
 "MIME-Version: 1.0\n"

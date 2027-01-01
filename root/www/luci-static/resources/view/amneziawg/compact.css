@@ -997,7 +997,9 @@
 	max-width: 100%;
 }
 .cbi-modal.awg-modal--device .awg-qr {
-	width: 190px;
+	box-sizing: border-box;
+	width: calc(var(--awg-qr-modules, 71) * 4px + 18px);
+	max-width: 100%;
 	padding: 8px;
 }
 .cbi-modal.awg-modal--device .awg-conf-textarea {
@@ -1076,7 +1078,8 @@
 		height: 8em;
 	}
 	.cbi-modal.awg-modal--device .awg-qr {
-		width: 160px;
+		width: calc(var(--awg-qr-modules, 71) * 4px + 18px);
+		max-width: 100%;
 	}
 
 	.cbi-modal.awg-modal .cbi-value.awg-route-row {

@@ -424,11 +424,20 @@ return view.extend({
 			if (!text)
 				return false;
 			try {
+				var QR_PIXEL = 4;
 				var svg = uqr.renderSVG(text, {
-					pixelSize: 4,
+					pixelSize: QR_PIXEL,
+					border: 4,
 					whiteColor: '#ffffff',
 					blackColor: '#111111'
 				});
+				/* Use an integer number of CSS pixels per module so the QR
+				   stays crisp and large enough for phone scanners. */
+				var widthMatch = svg.match(/width="(\d+)"/);
+				var modules = widthMatch ? Math.round(parseInt(widthMatch[1], 10) / QR_PIXEL) : 0;
+				if (modules)
+					qrBox.style.setProperty('--awg-qr-modules', String(modules));
+				svg = svg.replace('<svg ', '<svg shape-rendering="crispEdges" ');
 				dom.content(qrBox, Object.assign(E(svg), {
 					style: 'display:block;width:100%;height:auto'
 				}));
