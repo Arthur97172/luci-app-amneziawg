@@ -1815,11 +1815,16 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 }
 
 .awg-traffic-metric {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	column-gap: 0.45em;
+	row-gap: 2px;
 	min-width: 0;
 }
 
 .awg-traffic-metric-label {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
 	gap: 0.4em;
 	font-size: 0.78rem;
@@ -1827,11 +1832,10 @@ body[data-page^="admin-services-amneziawg"] #tabmenu > ul.tabs::-webkit-scrollba
 }
 
 .awg-traffic-metric-value {
-	display: flex;
+	display: inline-flex;
 	align-items: baseline;
 	flex-wrap: wrap;
 	gap: 0.25em;
-	margin-top: 2px;
 	font-variant-numeric: tabular-nums;
 }
 

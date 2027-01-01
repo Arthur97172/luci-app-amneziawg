@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.6.4\n"
+"Project-Id-Version: luci-app-amneziawg 1.6.6\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2027-01-01 00:00+0000\n"
 "MIME-Version: 1.0\n"
@@ -650,14 +650,20 @@ msgstr ""
 msgid "Magic header for cookie reply packets (H4)."
 msgstr ""
 
-msgid "Device count"
+msgid "Server devices"
 msgstr ""
 
-msgid "Saved configs"
+msgid "Client configs"
 msgstr ""
 
 msgid "Click to hide"
 msgstr ""
 
 msgid "Click to show"
+msgstr ""
+
+msgid "Server management"
+msgstr ""
+
+msgid "Client management"
 msgstr ""

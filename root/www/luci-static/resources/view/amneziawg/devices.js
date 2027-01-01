@@ -353,7 +353,7 @@ return view.extend({
 		var topbar = E('div', { 'class': 'awg-topbar awg-glass' }, [
 			E('div', { 'class': 'awg-logo' }, base.icon('logo')),
 			E('div', { 'class': 'awg-topbar-title-wrap' }, [
-				E('div', { 'class': 'awg-topbar-title' }, _('Node settings')),
+				E('div', { 'class': 'awg-topbar-title' }, _('Server management')),
 				E('div', { 'class': 'awg-topbar-sub' }, _('Manage server devices and their client configurations'))
 			]),
 			E('span', { 'class': 'awg-spacer' }),

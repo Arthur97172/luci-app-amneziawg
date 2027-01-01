@@ -209,7 +209,7 @@ find_go_pid() {
 }
 
 cmd_status() {
-	local st=down addr="" mtu="" port="" pub="" n=0 k p ven tver=""
+	local st=down addr="" mtu="" port="" pub="" n=0 nup=0 now="" k p ven tver=""
 	local ven_go=0 vver="" vpid="" vproc="" vmem="" vup="" vstart=""
 	local cputot="" cores="" memtot="" memavail="" rx="" tx="" up=""
 	if ip link show "$IF" >/dev/null 2>&1; then
@@ -230,6 +230,13 @@ cmd_status() {
 	fi
 	[ -z "$pub" ] && [ -s "$SRVPUB" ] && pub=$(cat "$SRVPUB" 2>/dev/null)
 	n=$(uci -q show amneziawg | grep -c "=peer")
+	nup=0
+	if [ "$st" = "up" ] && have_awg; then
+		now=$(date +%s 2>/dev/null)
+		if [ -n "$now" ]; then
+			nup=$($AWG show "$IF" dump 2>/dev/null | awk -F'\t' -v cut="$((now - 180))" 'NR > 1 && $5 ~ /^[0-9]+$/ && $5 + 0 >= cut { n++ } END { print n + 0 }')
+		fi
+	fi
 	ven=0; have_awg && ven=1
 	if have_awg; then
 		tver=$($AWG --version 2>/dev/null | sed -nE 's/.*([vV][0-9][0-9A-Za-z._~-]*).*/\1/p' | head -n1)
@@ -267,6 +274,7 @@ cmd_status() {
 	echo "port=$port"
 	echo "pubkey=$pub"
 	echo "peers=$n"
+	echo "peers_up=$nup"
 	echo "tools=$ven"
 	echo "tools_version=$tver"
 	echo "runtime=$ven_go"

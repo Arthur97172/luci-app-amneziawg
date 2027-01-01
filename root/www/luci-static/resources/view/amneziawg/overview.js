@@ -191,10 +191,10 @@ return view.extend({
 
 		function trafficMetric(label, dir, numEl, unitEl) {
 			return E('div', { 'class': 'awg-traffic-metric' }, [
-				E('div', { 'class': 'awg-traffic-metric-label' }, [
+				E('span', { 'class': 'awg-traffic-metric-label' }, [
 					E('i', { 'class': 'awg-swd awg-traffic-' + dir + '-bg' }), label
 				]),
-				E('div', { 'class': 'awg-traffic-metric-value' }, unitEl ? [ numEl, unitEl ] : [ numEl ])
+				E('span', { 'class': 'awg-traffic-metric-value' }, unitEl ? [ numEl, unitEl ] : [ numEl ])
 			]);
 		}
 
@@ -319,10 +319,10 @@ return view.extend({
 				detailItem('addr', _('Address'), addrValue),
 				detailItem('dns', _('DNS'), dnsValue),
 				detailItem('lan', _('LAN subnet'), lanValue),
-				detailItem('devices', _('Device count'), devicesValue),
+				detailItem('devices', _('Server devices'), devicesValue),
 				detailItem('endpoint', _('Endpoint'), endpointValue),
 				detailItem('mtu', _('MTU'), mtuValue),
-				detailItem('saved', _('Saved configs'), savedConfigsValue),
+				detailItem('saved', _('Client configs'), savedConfigsValue),
 				detailItem('tunnels', _('Client tunnels'), tunnelsValue)
 			])
 		]);
@@ -389,7 +389,9 @@ return view.extend({
 			setDetail('addr', st.addr || '—');
 			setDetail('endpoint', base.formatEndpoint(st.endpoint_host, st.port) || '—');
 			setDetail('lan', st.lan_cidr || '—');
-			setDetail('devices', st.peers != null && st.peers !== '' ? String(st.peers) : '—');
+			var totalPeers = parseInt(st.peers, 10) || 0;
+			var upPeers = st.state === 'up' ? (parseInt(st.peers_up, 10) || 0) : 0;
+			setDetail('devices', '%d / %d %s'.format(upPeers, totalPeers, _('up')));
 			setDetail('dns', st.dns || '—');
 			setDetail('mtu', st.mtu ? String(st.mtu) : '—');
 		}
@@ -649,8 +651,11 @@ return view.extend({
 
 		function paintTunnels(status) {
 			var tunnels = base.getTunnels();
+			var now = Math.floor(Date.now() / 1000);
 			var upCount = tunnels.filter(function(t) {
-				return status[t['.name']] && status[t['.name']].up;
+				var st = status[t['.name']];
+				var hs = st ? parseInt(st.handshake, 10) || 0 : 0;
+				return hs > 0 && now - hs <= 180;
 			}).length;
 			setDetail('tunnels', '%d / %d %s'.format(upCount, tunnels.length, _('up')));
 		}

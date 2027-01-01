@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-amneziawg 1.6.4\n"
+"Project-Id-Version: luci-app-amneziawg 1.6.6\n"
 "Report-Msgid-Bugs-To: https://github.com/Arthur97172/luci-app-amneziawg/issues\n"
 "POT-Creation-Date: 2027-01-01 00:00+0000\n"
 "PO-Revision-Date: 2027-01-01 00:00+0000\n"
@@ -778,11 +778,11 @@ msgstr "amneziawg-go 进程当前 CPU 占用：单核 %s"
 msgid "Basic info"
 msgstr "基本信息"
 
-msgid "Node settings"
-msgstr "节点设置"
+msgid "Server management"
+msgstr "服务端管理"
 
-msgid "Tunnel config"
-msgstr "隧道配置"
+msgid "Client management"
+msgstr "客户端管理"
 
 msgid "Runtime log"
 msgstr "运行日志"
@@ -1093,11 +1093,11 @@ msgstr "传输数据包的魔数头标识（H3）。"
 msgid "Magic header for cookie reply packets (H4)."
 msgstr "Cookie 回复包的魔数头标识（H4）。"
 
-msgid "Device count"
-msgstr "设备数"
+msgid "Server devices"
+msgstr "服务端设备"
 
-msgid "Saved configs"
-msgstr "已保存配置数"
+msgid "Client configs"
+msgstr "客户端配置"
 
 msgid "Click to hide"
 msgstr "点击隐藏"
