@@ -11,7 +11,7 @@
  * dialogs, translation of backend result codes and plain-config parsing.
  */
 
-var pluginVersion = 'v1.5.3-1';
+var pluginVersion = 'v1.5.4-1';
 var repositoryURL = 'https://github.com/Arthur97172/luci-app-amneziawg';
 var CONF_DIR = '/etc/amneziawg/configs';
 

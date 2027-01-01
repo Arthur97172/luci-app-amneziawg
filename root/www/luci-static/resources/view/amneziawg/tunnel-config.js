@@ -280,24 +280,13 @@ return view.extend({
 				E('td', { 'class': 'td', 'data-label': _('Status') }, E('span', {
 					'class': 'awg-badge ' + (st.up ? 'awg-badge--ok' : 'awg-badge--neutral')
 				}, st.up ? _('Up') : _('Down'))),
-				E('td', { 'class': 'td', 'data-label': _('Config') }, [
-					E('div', { 'class': 'awg-inline-control' }, [
+				E('td', { 'class': 'td', 'data-label': _('Config') },
+					E('div', { 'class': 'awg-cell-stack' }, [
 						sel,
-						E('button', {
-							'class': 'btn cbi-button cbi-button-apply', 'type': 'button',
-							'click': function() {
-								if (!sel.value) {
-									base.notify(_('Select a config first.'), 'warning');
-									return;
-								}
-								self.showApply(sel.value, name);
-							}
-						}, _('Apply'))
-					]),
-					active ? E('div', { 'class': 'cbi-value-description' }, active.name)
-						: E('div', { 'class': 'cbi-value-description' },
+						active ? null : E('div', { 'class': 'cbi-value-description' },
 							peers.length ? _('Custom / unmanaged settings') : _('Not configured'))
-				]),
+					])
+				),
 				E('td', { 'class': 'td', 'data-label': _('Endpoint') },
 					st.endpoint || (peers[0] && peers[0].endpoint_host
 						? peers[0].endpoint_host + ':' + (peers[0].endpoint_port || '')
@@ -307,6 +296,16 @@ return view.extend({
 					st.rx != null ? base.bytes(st.rx) + ' / ' + base.bytes(st.tx) : '—'),
 				E('td', { 'class': 'td awg-actions-cell', 'data-label': _('Actions') },
 					E('div', { 'class': 'awg-row-actions' }, [
+						E('button', {
+							'class': 'btn cbi-button cbi-button-apply', 'type': 'button',
+							'click': function() {
+								if (!sel.value) {
+									base.notify(_('Select a config first.'), 'warning');
+									return;
+								}
+								self.showApply(sel.value, name);
+							}
+						}, _('Apply')),
 						st.up
 							? E('button', {
 								'class': 'btn cbi-button cbi-button-neutral', 'type': 'button',

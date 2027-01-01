@@ -209,6 +209,7 @@ On every push to `main`, GitHub Actions builds with the OpenWrt 24.10.8 SDK (`.i
 
 ## Version history
 
+- **v1.5.4**: Fixed squeezed columns and hidden headers in Tunnel config → Tunnel list on narrower screens, moved the Apply button into the Actions column, and removed the duplicate config name in the Config column.
 - **v1.5.3**: Enlarged the device config QR code, added a 4-module quiet zone and crisp edges, fixing recognition by AmneziaWG / AmneziaVPN scanners on phones.
 - **v1.5.2**: Narrowed the upload tool and manual core upload dialogs under Install & Deploy.
 - **v1.5.1**: Refined dialog widths for device config, add tunnel, and add / edit config; added mobile bottom-sheet support; added descriptions for all 9 obfuscation parameters; added an interface screenshot to the README.
